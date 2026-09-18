@@ -8,7 +8,18 @@ add_library(qpe_core STATIC
     src/ast/ast.cpp
     src/ast/expression.cpp
     src/ast/ast_printer.cpp
+    src/catalog/types.cpp
+    src/catalog/schema.cpp
+    src/binder/bound_expression.cpp
+    src/binder/scope.cpp
+    src/binder/binder.cpp
+    src/algebra/operators.cpp
+    src/algebra/relational_expr.cpp
+    src/plan/plan_node.cpp
+    src/plan/planner.cpp
+    src/plan/plan_printer.cpp
     src/json/json_writer.cpp
     src/json/serialize_ast.cpp
+    src/json/serialize_plan.cpp
 )
 target_include_directories(qpe_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)

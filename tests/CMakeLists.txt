@@ -12,6 +12,9 @@ add_executable(qpe_tests
     unit/error_test.cpp
     unit/json_writer_test.cpp
     unit/serialize_test.cpp
+    unit/binder_test.cpp
+    unit/planner_test.cpp
+    unit/serialize_plan_test.cpp
 )
 target_link_libraries(qpe_tests PRIVATE qpe_core GTest::gtest_main)
 

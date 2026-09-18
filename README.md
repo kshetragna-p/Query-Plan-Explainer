@@ -5,15 +5,21 @@ query and shows how a database turns it into an execution plan — parsing it,
 converting it to relational algebra, optimizing the plan, and explaining *why*
 each optimization was applied.
 
-**Current status: Milestone 2 of 10 complete.**
-SQL text → tokens → AST works end to end, with 122 passing tests. The binder,
-planner, optimizer, cost model, PostgreSQL comparison and web frontend are
-designed in [`ARCHITECTURE.md`](ARCHITECTURE.md) and not yet implemented.
+**Current status: Milestone 3 of 10 complete.**
+SQL text → tokens → AST → bound query → relational algebra → logical plan works
+end to end, with 232 passing tests. The optimizer, cost model, PostgreSQL
+comparison and web frontend are designed in [`ARCHITECTURE.md`](ARCHITECTURE.md)
+and not yet implemented.
 
 ## What works today
 
 ```
-SQL text ──▶ Lexer ──▶ Tokens ──▶ Parser ──▶ AST ──▶ { tree printer, JSON }
+SQL ──▶ Lexer ──▶ Tokens ──▶ Parser ──▶ AST ──▶ Binder ──▶ Bound query
+                                                              │
+                                    ┌─────────────────────────┴───────────┐
+                                    ▼                                     ▼
+                          Relational Algebra                      Logical Plan
+                          (π, σ, ⋈, γ, τ)                  (LogicalProject, …)
 ```
 
 | Component | Status |
@@ -23,9 +29,11 @@ SQL text ──▶ Lexer ──▶ Tokens ──▶ Parser ──▶ AST ──�
 | AST with source locations | ✅ Complete |
 | Operator precedence & associativity | ✅ Complete, 22 tests |
 | Error messages with carets | ✅ Complete, 19 tests |
-| JSON serialization | ✅ Complete, 25 tests |
-| Binder / name resolution | ⬜ Milestone 3 |
-| Logical planner | ⬜ Milestone 3 |
+| Catalog & schema representation | ✅ Complete |
+| Binder / column resolution | ✅ Complete, 54 tests |
+| Relational algebra + renderer | ✅ Complete |
+| Logical planner & schema propagation | ✅ Complete, 39 tests |
+| JSON serialization | ✅ Complete, 42 tests |
 | Predicate pushdown, projection pruning | ⬜ Milestone 4 |
 | Join ordering, cost model | ⬜ Milestones 5–6 |
 | WebAssembly, React UI, PostgreSQL | ⬜ Milestones 7–8 |
@@ -46,16 +54,16 @@ cmake --build build -j
 cd build && ctest --output-on-failure
 ```
 
-All 122 tests pass, and the suite is clean under AddressSanitizer,
+All 232 tests pass, and the suite is clean under AddressSanitizer,
 UndefinedBehaviorSanitizer and Valgrind.
 
 ## Use the CLI
 
 ```bash
-./build/cli/qpe --sql "SELECT name FROM users" --ast
-./build/cli/qpe --sql "SELECT * FROM t WHERE a > 1" --tokens
-./build/cli/qpe --sql "SELECT a FROM t" --json
-./build/cli/qpe --file query.sql --all
+./build/cli/qpe --sql "SELECT name FROM users"                      # logical plan
+./build/cli/qpe --sql "SELECT name FROM users" --algebra            # relational algebra
+./build/cli/qpe --sql "SELECT name FROM users" --plan --ids --rels  # with metadata
+./build/cli/qpe --file query.sql --all                              # every stage + JSON
 ```
 
 | Flag | Effect |
@@ -63,10 +71,19 @@ UndefinedBehaviorSanitizer and Valgrind.
 | `--sql "..."` | Read the query from the command line |
 | `--file path` | Read the query from a file |
 | `--tokens` | Print the token stream |
-| `--ast` | Print the AST as a tree (default) |
-| `--json` | Print the AST as JSON |
-| `--all` | All three |
+| `--ast` | Print the abstract syntax tree |
+| `--algebra` | Print the relational algebra expression |
+| `--plan` | Print the logical query plan (default) |
+| `--json` | Also print JSON for the selected stages |
+| `--all` | Every stage, with JSON |
+| `--ids` | Show plan node IDs |
+| `--schema` | Show each node's output schema |
+| `--rels` | Show each node's RelationSet |
 | `--compact` | Single-line JSON |
+
+The engine is queried against a small built-in sample catalog (`users`,
+`orders`, `accounts`). Loading a catalog from JSON arrives with Milestone 7,
+when the WebAssembly boundary needs it.
 
 ## Example
 
@@ -125,6 +142,183 @@ Expected an expression, but found keyword FROM.
          ^^^^
 hint: The select list cannot be empty. Name a column, or use '*'.
 ```
+
+## Query Representation Pipeline
+
+A query passes through four representations, each doing one job:
+
+```
+SQL           the text the user wrote
+ ↓ lexer + parser
+AST           what was written, structurally — no meaning attached
+ ↓ binder
+Bound query   every name resolved, every expression typed
+ ↓ planner
+Relational    the mathematical expression:  π, σ, ⋈, γ, τ
+Algebra
+ ↓ planner
+Logical Plan  the operator tree a system executes and rewrites
+```
+
+### What relational algebra is, and why we use it
+
+Relational algebra is a small, closed set of operators over relations (tables).
+Closed means every operator takes relations and produces a relation, so they
+compose without limit. The six we use:
+
+| Operator | Symbol | Meaning |
+|---|---|---|
+| Table scan | *R* | read a base relation |
+| Selection | σ<sub>p</sub>(R) | keep the rows satisfying *p* |
+| Projection | π<sub>c</sub>(R) | keep/compute the columns *c* |
+| Join | R ⋈<sub>θ</sub> S | pair rows of *R* and *S* satisfying *θ* |
+| Aggregate | γ<sub>keys; aggs</sub>(R) | group and summarize |
+| Sort | τ<sub>keys</sub>(R) | order the rows |
+
+**Why bother, when we could rewrite the SQL directly?** Because algebra has
+*laws*, and laws let you prove a rewrite is correct instead of hoping it is.
+Milestone 4's predicate pushdown is one such law:
+
+> σ<sub>p</sub>(R ⋈ S) ≡ R ⋈ σ<sub>p</sub>(S)  when *p* references only attributes of *S*
+
+That equivalence is why the optimizer is allowed to move a filter below a join.
+Without the algebra you have a pile of special cases; with it you have a theorem
+and a precondition to check.
+
+Two of our operators — Sort (τ) and Limit — are *not* part of classical
+relational algebra, because classical algebra works on sets, which have no order
+and no size limit. SQL works on bags with an optional ordering, so real systems
+extend the algebra. The same mismatch is why SQL's projection does not remove
+duplicates the way mathematical π does.
+
+### What a logical query plan is
+
+A logical plan is an operator tree that a database actually holds in memory,
+manipulates, and eventually hands to an executor. It says **what** to compute,
+not **how**: `LogicalJoin` does not say whether the join will be a hash join or a
+nested loop — that is a *physical* decision, and it belongs to Milestone 7.
+
+### Why we keep algebra and logical plan separate
+
+They look similar, and the difference is worth being precise about:
+
+| | Relational algebra | Logical plan |
+|---|---|---|
+| What it is | A mathematical *expression* | An operator *tree* a system manipulates |
+| Carries | Operator + operands, nothing else | Node IDs, output schema, RelationSet, cost slots |
+| When two are equal | When they denote the same relation | When the trees match node for node |
+| Its job | To prove a rewrite is sound | To *be* the thing that gets rewritten |
+
+Concretely, the extra machinery on a plan node is what optimization needs:
+
+- **Stable node IDs** let the UI show "*this* filter moved below *that* join"
+  rather than one tree disappearing and another appearing.
+- **Cached output schema** means a rule can ask "what columns does this subtree
+  emit?" in O(1) instead of re-walking it.
+- **`RelationSet`** — a bitmask of which base relations a subtree touches — turns
+  the pushdown-validity question into one expression:
+  `(predicateRelations & ~childRelations) == 0`.
+- **Estimate slots** are empty today and filled by the cost model in Milestone 6.
+
+None of that belongs in the algebra, because none of it changes *which relation
+the expression denotes*. Keeping them apart keeps the algebra honest and the
+plan useful.
+
+### Why the binder sits between them
+
+The binder resolves every name before any plan exists. `u.name` stops being two
+strings and becomes `(relation 0, column 1, type STRING)`.
+
+This is the module most student projects skip, and skipping it is why their
+optimizers are subtly wrong. Consider:
+
+```sql
+SELECT o1.amount FROM orders o1 JOIN orders o2 ON o1.user_id = o2.user_id
+```
+
+Both sides are the table `orders`. Any optimizer that decides where a predicate
+may go by matching alias *strings* has no reliable way to tell the two sides
+apart. With binding, they are relations 0 and 1, and the question becomes a
+bitmask test that cannot be got wrong.
+
+### Logical order vs written order
+
+SQL is written `SELECT … FROM … WHERE …`, but it cannot be *evaluated* in that
+order — `SELECT` picks columns from rows that `FROM` and `WHERE` have not
+produced yet. The logical order is:
+
+```
+FROM → JOIN → WHERE → GROUP BY → SELECT → ORDER BY → LIMIT
+```
+
+Two consequences follow directly, and both are common interview questions:
+
+- A `SELECT` alias is **not** visible in `WHERE` or `GROUP BY` (they run first),
+  but **is** visible in `ORDER BY` (which runs after projection).
+- `WHERE` cannot reference an aggregate, because aggregation happens after it.
+  That is exactly what `HAVING` is for.
+
+The planner builds the tree in this order, bottom-up.
+
+### Example 1 — filter and projection
+
+```bash
+$ ./build/cli/qpe --sql "SELECT name FROM users WHERE age > 20" --algebra --plan --ids
+```
+
+```
+=== RELATIONAL ALGEBRA ===
+π_{users.name}(σ_{(users.age > 20)}(users))
+
+=== LOGICAL PLAN ===
+#3 LogicalProject [users.name]
+└── #2 LogicalFilter [(users.age > 20)]
+    └── #1 LogicalScan [users]
+```
+
+### Example 2 — join, with relation sets shown
+
+```bash
+$ ./build/cli/qpe --sql "SELECT u.name, o.amount FROM users u \
+    JOIN orders o ON u.id = o.user_id WHERE o.amount > 100" --algebra --plan --ids --rels
+```
+
+```
+=== RELATIONAL ALGEBRA ===
+π_{u.name, o.amount}(σ_{(o.amount > 100)}((users AS u ⋈_{(u.id = o.user_id)} orders AS o)))
+
+=== LOGICAL PLAN ===
+#5 LogicalProject [u.name, o.amount]  rels={R0,R1}
+└── #4 LogicalFilter [(o.amount > 100)]  rels={R0,R1}
+    └── #3 LogicalJoin [INNER, (u.id = o.user_id)]  rels={R0,R1}
+        ├── #1 LogicalScan [users AS u]  rels={R0}
+        └── #2 LogicalScan [orders AS o]  rels={R1}
+```
+
+Note the filter sits **above** the join even though its predicate references only
+`orders` (R1). That is deliberate: this is the naive, semantically literal plan.
+Moving it down is predicate pushdown, and it belongs to Milestone 4. This plan is
+the correct baseline that the rewrite must be proven to preserve.
+
+### Semantic errors
+
+The binder rejects what the parser cannot see:
+
+```bash
+$ ./build/cli/qpe --sql "SELECT id FROM users JOIN orders ON users.id = orders.user_id"
+```
+
+```
+Binding error at line 1, column 8:
+Ambiguous column reference 'id'.
+  SELECT id FROM users JOIN orders ON users.id = orders.user_id
+         ^^
+hint: It could mean users.id or orders.id. Qualify it explicitly.
+```
+
+It also catches unknown columns and tables, unknown aliases, duplicate aliases,
+type errors (`name + 1`), aggregates in `WHERE`, and the classic "column must
+appear in the GROUP BY clause".
 
 ## Supported SQL subset
 
@@ -206,10 +400,14 @@ core/src/
   common/   SourceLocation, Result<T>, Diagnostic
   sql/      Lexer, Parser, Token
   ast/      Expression, SelectStatement, tree printer
-  json/     JsonWriter, AST serialization
+  catalog/  DataType, Schema, Catalog, RelationSet
+  binder/   Scope, BoundExpression, Binder
+  algebra/  RelationalExpr + notation renderer
+  plan/     PlanNode, LogicalPlan, Planner, tree printer
+  json/     JsonWriter, AST + plan serialization
 cli/        Command-line driver
-tests/unit/ 122 GoogleTest cases
-docs/       Frozen SQL grammar
+tests/unit/ 232 GoogleTest cases
+docs/       Frozen SQL grammar, milestone reports
 third_party/googletest
 ```
 
