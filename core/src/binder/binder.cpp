@@ -513,9 +513,16 @@ bool Binder::validateAggregation(BoundQuery& query, const SelectStatement& stmt)
         return true;
     };
 
-    for (size_t i = 0; i < query.selectList.size(); ++i) {
+    // ORDER BY runs after aggregation, so it is subject to the same rule as the
+    // select list (Milestone 4 fix: previously only the select list was checked,
+    // so `... GROUP BY user_id ORDER BY amount` produced an invalid plan).
+    std::vector<const BoundExpression*> toCheck;
+    for (const auto& item : query.selectList) toCheck.push_back(item.expression.get());
+    for (const auto& item : query.orderBy)    toCheck.push_back(item.expression.get());
+
+    for (size_t i = 0; i < toCheck.size(); ++i) {
         const BoundExpression* offender = nullptr;
-        if (!check(*query.selectList[i].expression, offender) && offender != nullptr) {
+        if (!check(*toCheck[i], offender) && offender != nullptr) {
             const std::string display = offender->qualifier.empty()
                                             ? offender->columnName
                                             : offender->qualifier + "." + offender->columnName;

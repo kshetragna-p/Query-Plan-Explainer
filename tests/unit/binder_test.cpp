@@ -443,3 +443,19 @@ TEST(Binder, JoinConditionCanOnlyReferenceJoinedRelations) {
     EXPECT_FALSE(r.ok());
     EXPECT_TRUE(hasError(r, "Unknown table or alias 'a'"));
 }
+
+TEST(Binder, OrderByNonGroupedColumnIsRejected) {
+    // Regression (Milestone 4): ORDER BY runs after aggregation, so it obeys the
+    // same rule as the select list. Previously only the select list was checked.
+    auto r = runPipeline(
+        "SELECT user_id, COUNT(*) FROM orders GROUP BY user_id ORDER BY amount");
+    EXPECT_FALSE(r.ok());
+    EXPECT_TRUE(hasError(r, "must appear in the GROUP BY clause"));
+}
+
+TEST(Binder, OrderByGroupingKeyOrAggregateIsAccepted) {
+    EXPECT_TRUE(runPipeline(
+        "SELECT user_id, COUNT(*) FROM orders GROUP BY user_id ORDER BY user_id").ok());
+    EXPECT_TRUE(runPipeline(
+        "SELECT user_id, COUNT(*) FROM orders GROUP BY user_id ORDER BY COUNT(*)").ok());
+}

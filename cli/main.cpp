@@ -1,7 +1,7 @@
 // qpe — Query Plan Explainer CLI.
 //
-// Milestone 3 scope: SQL -> tokens -> AST -> bound query -> relational algebra
-// -> logical plan. No optimizer, no cost model, no PostgreSQL, no frontend.
+// Milestone 4 scope: SQL -> tokens -> AST -> bound query -> relational algebra
+// -> logical plan -> predicate pushdown. No cost model, PostgreSQL or frontend.
 
 #include <fstream>
 #include <iostream>
@@ -12,7 +12,9 @@
 #include "../core/src/ast/ast_printer.hpp"
 #include "../core/src/binder/binder.hpp"
 #include "../core/src/json/serialize_ast.hpp"
+#include "../core/src/json/serialize_optimizer.hpp"
 #include "../core/src/json/serialize_plan.hpp"
+#include "../core/src/opt/optimizer.hpp"
 #include "../core/src/plan/plan_printer.hpp"
 #include "../core/src/plan/planner.hpp"
 #include "../core/src/sql/lexer.hpp"
@@ -21,14 +23,14 @@
 namespace {
 
 struct Options {
-    bool tokens = false, ast = false, algebra = false, plan = false;
+    bool tokens = false, ast = false, algebra = false, plan = false, optimize = false;
     bool json = false, pretty = true;
     bool nodeIds = false, schema = false, relations = false;
 };
 
 void printUsage() {
     std::cout <<
-        "qpe — Query Plan Explainer (Milestone 3: lexer, parser, binder, planner)\n"
+        "qpe — Query Plan Explainer (Milestone 4: + predicate pushdown)\n"
         "\n"
         "Usage:\n"
         "  qpe --sql \"SELECT ...\" [options]\n"
@@ -39,6 +41,7 @@ void printUsage() {
         "  --ast           Abstract syntax tree\n"
         "  --algebra       Relational algebra expression\n"
         "  --plan          Logical query plan (default)\n"
+        "  --optimize      Original vs optimized plan, with explained events\n"
         "  --json          JSON for the selected stages\n"
         "  --all           Every stage\n"
         "\n"
@@ -117,6 +120,51 @@ int run(const std::string& sql, const Options& opt) {
         }
     }
 
+    if (opt.optimize && plan) {
+        qpe::PlanPrintOptions po;
+        po.showNodeIds   = true;
+        po.showSchema    = opt.schema;
+        po.showRelations = opt.relations;
+
+        const qpe::Optimizer optimizer = qpe::Optimizer::withDefaultRules();
+        const qpe::OptimizationResult result = optimizer.optimize(*plan);
+
+        std::cout << "=== ORIGINAL PLAN ===\n"
+                  << qpe::printLogicalPlan(*result.originalPlan, po) << "\n"
+                  << "=== OPTIMIZED PLAN ===\n"
+                  << qpe::printLogicalPlan(*result.optimizedPlan, po) << "\n";
+
+        std::cout << "=== OPTIMIZATION ===\n"
+                  << result.events.size() << " event"
+                  << (result.events.size() == 1 ? "" : "s") << " over " << result.passes
+                  << " pass" << (result.passes == 1 ? "" : "es")
+                  << (result.reachedFixpoint ? " (stable)" : " (pass cap reached)") << "\n";
+        if (result.rulesApplied.empty()) {
+            std::cout << "\nNo rule changed the plan: it is already optimal for the rules "
+                         "we have.\n";
+        }
+        for (const auto& e : result.events) {
+            std::cout << "\n" << e.sequence << ". Rule:     " << e.ruleName
+                      << "  [" << qpe::toString(e.outcome) << "]\n";
+            if (!e.predicate.empty()) {
+                std::cout << "   Predicate: " << e.predicate << "\n";
+            }
+            std::cout << "   Before:    " << e.before << "\n"
+                      << "   After:     " << e.after << "\n"
+                      << "   Reason:    " << e.reason << "\n";
+        }
+        std::cout << "\n";
+        if (result.fellBack) {
+            std::cout << "\n!!! Optimizer produced an invalid plan; original kept:\n";
+            for (const auto& p : result.validationErrors) std::cout << "   " << p << "\n";
+        }
+        std::cout << "\n";
+        if (opt.json) {
+            std::cout << "=== OPTIMIZATION (JSON) ===\n"
+                      << qpe::optimizationResultToJson(result, opt.pretty) << "\n\n";
+        }
+    }
+
     if (opt.plan && plan) {
         qpe::PlanPrintOptions po;
         po.showNodeIds   = opt.nodeIds;
@@ -151,8 +199,9 @@ int main(int argc, char** argv) {
         else if (arg == "--ast")     { opt.ast = true;     explicitStage = true; }
         else if (arg == "--algebra") { opt.algebra = true; explicitStage = true; }
         else if (arg == "--plan")    { opt.plan = true;    explicitStage = true; }
+        else if (arg == "--optimize"){ opt.optimize = true; explicitStage = true; }
         else if (arg == "--all") {
-            opt.tokens = opt.ast = opt.algebra = opt.plan = opt.json = true;
+            opt.tokens = opt.ast = opt.algebra = opt.optimize = opt.json = true;
             explicitStage = true;
         }
         else if (arg == "--json")    { opt.json = true; }

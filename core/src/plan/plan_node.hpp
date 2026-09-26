@@ -129,6 +129,13 @@ public:
     /// this after any structural change rather than each maintaining their own
     /// version of the logic.
     void recomputeDerivedFields();
+
+    /// Deep copy of this subtree, PRESERVING node IDs.
+    ///
+    /// Added in Milestone 4: the optimizer copies the original plan before
+    /// rewriting so it can return both for the before/after view. Preserving IDs
+    /// is what lets the UI match "node #4 before" with "node #4 after".
+    PlanNodePtr clone() const;
 };
 
 /// A complete logical plan: a root node plus the id allocator that produced it.
@@ -145,6 +152,11 @@ public:
     NodeId nextNodeId() const { return nextNodeId_; }
 
     size_t nodeCount() const;
+
+    /// Deep copy, preserving node IDs and the ID allocator position.
+    std::unique_ptr<LogicalPlan> clone() const {
+        return std::make_unique<LogicalPlan>(root_->clone(), nextNodeId_);
+    }
 
 private:
     PlanNodePtr root_;

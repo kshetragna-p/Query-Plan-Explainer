@@ -5,11 +5,15 @@ query and shows how a database turns it into an execution plan — parsing it,
 converting it to relational algebra, optimizing the plan, and explaining *why*
 each optimization was applied.
 
-**Current status: Milestone 3 of 10 complete.**
-SQL text → tokens → AST → bound query → relational algebra → logical plan works
-end to end, with 232 passing tests. The optimizer, cost model, PostgreSQL
-comparison and web frontend are designed in [`ARCHITECTURE.md`](ARCHITECTURE.md)
-and not yet implemented.
+**Current status: Milestone 4 of 10 complete.**
+SQL text → tokens → AST → bound query → relational algebra → logical plan →
+**rule-based optimizer (predicate pushdown + column pruning)** works end to end,
+with 331 passing tests — including a differential test that *executes* the
+original and optimized plans over 1,500 randomly generated queries and demands
+identical results, and a mutation-testing pass that confirms 11 deliberately
+planted optimizer bugs each make the suite fail. Join ordering, the cost model,
+physical operators, PostgreSQL comparison and the web frontend are designed in
+[`ARCHITECTURE.md`](ARCHITECTURE.md) and not yet implemented.
 
 ## What works today
 
@@ -20,6 +24,14 @@ SQL ──▶ Lexer ──▶ Tokens ──▶ Parser ──▶ AST ──▶ Bi
                                     ▼                                     ▼
                           Relational Algebra                      Logical Plan
                           (π, σ, ⋈, γ, τ)                  (LogicalProject, …)
+                                                                          │
+                                                                          ▼
+                                                         Optimizer (rule driver)
+                                                           ├─ PredicatePushdown
+                                                           └─ ProjectionPruning
+                                                                          │
+                                                     original plan + optimized plan
+                                                        + explained event timeline
 ```
 
 | Component | Status |
@@ -32,9 +44,15 @@ SQL ──▶ Lexer ──▶ Tokens ──▶ Parser ──▶ AST ──▶ Bi
 | Catalog & schema representation | ✅ Complete |
 | Binder / column resolution | ✅ Complete, 54 tests |
 | Relational algebra + renderer | ✅ Complete |
-| Logical planner & schema propagation | ✅ Complete, 39 tests |
-| JSON serialization | ✅ Complete, 42 tests |
-| Predicate pushdown, projection pruning | ⬜ Milestone 4 |
+| Logical planner & schema propagation | ✅ Complete, 42 tests |
+| JSON serialization | ✅ Complete, 44 tests |
+| Plan validator | ✅ Complete, 5 tests |
+| Predicate pushdown (INNER joins) | ✅ Complete, 38 tests |
+| Projection / column pruning | ✅ Complete, 27 tests (incl. 5 anti-optimization, 6 interaction) |
+| Optimizer driver, events, before/after | ✅ Complete, 16 tests |
+| Differential (execution) testing | ✅ 1,500 random queries per run |
+| Join ordering, cost model | ⬜ Milestones 5–6 |
+| Physical operators, outer joins | ⬜ Later (policy hook in place) |
 | Join ordering, cost model | ⬜ Milestones 5–6 |
 | WebAssembly, React UI, PostgreSQL | ⬜ Milestones 7–8 |
 
@@ -54,7 +72,7 @@ cmake --build build -j
 cd build && ctest --output-on-failure
 ```
 
-All 232 tests pass, and the suite is clean under AddressSanitizer,
+All 331 tests pass, and the suite is clean under AddressSanitizer,
 UndefinedBehaviorSanitizer and Valgrind.
 
 ## Use the CLI
@@ -63,6 +81,7 @@ UndefinedBehaviorSanitizer and Valgrind.
 ./build/cli/qpe --sql "SELECT name FROM users"                      # logical plan
 ./build/cli/qpe --sql "SELECT name FROM users" --algebra            # relational algebra
 ./build/cli/qpe --sql "SELECT name FROM users" --plan --ids --rels  # with metadata
+./build/cli/qpe --sql "SELECT ... JOIN ... WHERE ..." --optimize    # before/after + why
 ./build/cli/qpe --file query.sql --all                              # every stage + JSON
 ```
 
@@ -74,6 +93,7 @@ UndefinedBehaviorSanitizer and Valgrind.
 | `--ast` | Print the abstract syntax tree |
 | `--algebra` | Print the relational algebra expression |
 | `--plan` | Print the logical query plan (default) |
+| `--optimize` | Original vs optimized plan, with an explained event for every change |
 | `--json` | Also print JSON for the selected stages |
 | `--all` | Every stage, with JSON |
 | `--ids` | Show plan node IDs |
@@ -296,9 +316,10 @@ $ ./build/cli/qpe --sql "SELECT u.name, o.amount FROM users u \
 ```
 
 Note the filter sits **above** the join even though its predicate references only
-`orders` (R1). That is deliberate: this is the naive, semantically literal plan.
-Moving it down is predicate pushdown, and it belongs to Milestone 4. This plan is
-the correct baseline that the rewrite must be proven to preserve.
+`orders` (R1). That is deliberate: the planner emits the naive, semantically
+literal plan, and the optimizer (next section) is what moves it. Keeping the two
+apart means the naive plan is always available as the correct baseline every
+rewrite must preserve.
 
 ### Semantic errors
 
@@ -319,6 +340,289 @@ hint: It could mean users.id or orders.id. Qualify it explicitly.
 It also catches unknown columns and tables, unknown aliases, duplicate aliases,
 type errors (`name + 1`), aggregates in `WHERE`, and the classic "column must
 appear in the GROUP BY clause".
+
+## Predicate Pushdown
+
+### The idea
+
+A filter that sits above a join makes the join process rows it will later throw
+away. If the filter only looks at one input, it can be applied to that input
+*before* the join, and the join does less work. That is predicate pushdown, and
+it is usually the single most valuable rewrite an optimizer makes.
+
+### Why it is correct
+
+An inner join is a filtered cross product: R ⋈<sub>θ</sub> S = σ<sub>θ</sub>(R × S).
+Selections over a product commute freely, which gives three laws:
+
+| Law | Used when |
+|---|---|
+| σ<sub>p</sub>(R ⋈<sub>θ</sub> S) ≡ σ<sub>p</sub>(R) ⋈<sub>θ</sub> S | *p* uses only columns of R |
+| σ<sub>p</sub>(R ⋈<sub>θ</sub> S) ≡ R ⋈<sub>θ∧p</sub> S | *p* uses columns of both |
+| R ⋈<sub>θ∧p</sub> S ≡ σ<sub>p</sub>(R) ⋈<sub>θ</sub> S | *p* is in the ON clause but uses only R |
+
+Before any of these apply, predicates are **split into conjuncts** on AND, since
+σ<sub>p∧q</sub>(R) ≡ σ<sub>p</sub>(σ<sub>q</sub>(R)). `u.age > 30 AND o.amount > 100`
+as a whole needs both inputs; split, each half goes to its own side. **OR is never
+split** — `u.age > 30 OR o.amount > 100` is not equivalent to either half.
+
+### How the rule decides
+
+One top-down pass carries a list of *pending* conjuncts. Every Filter it meets is
+dissolved into that list; every other operator decides, per conjunct, whether it
+may pass:
+
+| Operator | Passes a conjunct when… | Why |
+|---|---|---|
+| Inner join | it uses only one input (→ that input); uses both (→ join condition) | the three laws above |
+| Project | every column it uses exists below the projection | projection never changes which rows exist |
+| Sort | always | removing rows doesn't change the order of the rest |
+| Aggregate | it uses **only grouping-key columns**, and there **is** a GROUP BY | filtering whole groups before or after grouping is the same; filtering by anything else changes the aggregated values |
+| Limit | never | filtering first changes *which* rows the limit keeps |
+
+Each move is guarded twice: the conjunct's `RelationSet` must be a subset of the
+child's, **and** the conjunct must be computable from the child's output schema,
+matched by `(relation, column index)` — never by name, which is ambiguous in a
+self-join.
+
+Two cases are deliberately conservative:
+
+- **No GROUP BY.** `SELECT COUNT(*) FROM orders` returns one row even over an
+  empty table. Pushing any filter — even a constant — below it could turn that
+  one row into zero.
+- **Unknown functions.** With no function catalog, the rule cannot know whether
+  `f(x)` is deterministic, so it is not moved across a join, where it would be
+  evaluated a different number of times.
+
+### Example — five predicates, four destinations
+
+```bash
+./build/cli/qpe --optimize --sql "SELECT u.name FROM users u
+  JOIN orders o ON u.id = o.user_id AND o.status = 'paid'
+  JOIN accounts a ON a.id = u.id
+  WHERE u.age > 30 AND a.balance > 10
+    AND (u.city = 'A' OR o.amount > 5) AND u.age < o.amount"
+```
+
+```
+=== ORIGINAL PLAN ===
+#7 LogicalProject [u.name]
+└── #6 LogicalFilter [((((u.age > 30) AND (a.balance > 10)) AND ((u.city = 'A') OR (o.amount > 5))) AND (u.age < o.amount))]
+    └── #5 LogicalJoin [INNER, (a.id = u.id)]
+        ├── #3 LogicalJoin [INNER, ((u.id = o.user_id) AND (o.status = 'paid'))]
+        │   ├── #1 LogicalScan [users AS u]
+        │   └── #2 LogicalScan [orders AS o]
+        └── #4 LogicalScan [accounts AS a]
+
+=== OPTIMIZED PLAN ===
+#7 LogicalProject [u.name]
+└── #5 LogicalJoin [INNER, (a.id = u.id)]
+    ├── #3 LogicalJoin [INNER, (((u.id = o.user_id) AND ((u.city = 'A') OR (o.amount > 5))) AND (u.age < o.amount))]
+    │   ├── #10 LogicalProject [u.id, u.name, u.age, u.city]
+    │   │   └── #6 LogicalFilter [(u.age > 30)]
+    │   │       └── #1 LogicalScan [users AS u]
+    │   └── #11 LogicalProject [o.user_id, o.amount]
+    │       └── #8 LogicalFilter [(o.status = 'paid')]
+    │           └── #2 LogicalScan [orders AS o]
+    └── #12 LogicalProject [a.id]
+        └── #9 LogicalFilter [(a.balance > 10)]
+            └── #4 LogicalScan [accounts AS a]
+```
+
+(The `LogicalProject` nodes above the filters come from projection pruning, the
+second rule — see the next section.)
+
+- `u.age > 30` went below **both** joins to `users`, keeping node ID #6.
+- `a.balance > 10` went to `accounts`, in a new filter #9.
+- `o.status = 'paid'` came **out of the ON clause** to `orders` (filter #8).
+- The OR and `u.age < o.amount` each need `u` and `o`, so they stopped at the
+  lowest join where both exist (#3) and became part of its condition. Note the
+  OR passed *below* join #5 first — #5's left input covers both relations.
+
+Each move comes with a generated explanation (abridged):
+
+```
+[Pushed] (u.age > 30)
+  why: Predicate `(u.age > 30)` uses only columns of `users AS u`. An inner join is
+       a filtered cross product, so a predicate on one input can be applied to that
+       input before joining without changing the result (σ_p(R ⋈ S) ≡ R ⋈ σ_p(S));
+       it moved below joins #5 and #3. Filtering earlier means fewer rows flow into
+       the join.
+
+[MergedIntoJoin] ((u.city = 'A') OR (o.amount > 5))
+  why: Predicate … uses columns of `users AS u` and `orders AS o`, so neither input
+       of join #3 can evaluate it alone … (It first moved below join #5, one of
+       whose inputs contains all of those relations.) Because the join is INNER, a
+       filter directly above it is equivalent to an extra join condition
+       (σ_p(R ⋈_θ S) ≡ R ⋈_{θ∧p} S).
+```
+
+These sentences are assembled from structural facts — the relations the
+predicate uses, the operators it crossed, and the law that justifies each
+crossing — not written per query.
+
+### Node identity
+
+A filter that moves **keeps its node ID** (#6 above), so a UI can animate it
+sliding down rather than one tree vanishing and another appearing. When a filter
+splits, its first piece keeps the ID and the others get fresh IDs from the plan's
+allocator (#8, #9). No ID is ever reused for a different node.
+
+### Outer joins: the extension point
+
+Only INNER joins are optimized today. The rule never branches on join type
+itself; it asks a small policy table, `pushdownPolicyFor(JoinType)`, which
+returns all-false for every outer join — so an outer join is left exactly as
+written, which is always correct. Supporting LEFT JOIN later means filling in its
+row of that table, not restructuring the rule.
+
+### How we know it is correct
+
+- **Structural tests** for every case: each side of a join, conjunct splitting,
+  OR spanning both sides, ON-clause conjuncts, three-way joins, self-joins,
+  stacked filters, filters above projections and sorts, and every barrier.
+- **Differential test.** A seeded generator produces 1,500 random queries
+  (1–3 tables including self-joins, random AND/OR/NOT trees, cross-relation
+  comparisons, GROUP BY, ORDER BY, LIMIT) and random data. Both plans are
+  *executed* by a small test-only evaluator, and the results must match row for
+  row. The generator is checked for non-vacuity: hundreds of queries must be
+  both rewritten **and** return rows.
+- **Invariants** on every plan: validator passes, root schema unchanged, the
+  multiset of predicates preserved exactly, and a second optimization changes
+  nothing.
+- **Mutation testing.** Deliberately planted bugs — pushing below LIMIT, below an
+  ungrouped aggregate, splitting an OR, using overlap instead of subset — must
+  each make the suite fail. The OR mutant produces a structurally valid plan that
+  only execution can expose, which is why the differential test exists.
+- **A safety net.** The optimizer validates its own output. If a rule ever
+  produced an ill-formed plan, the original is returned instead: a slower plan is
+  acceptable, a wrong one is not.
+
+## Projection / Column Pruning
+
+### The idea
+
+A scan reads every column of its table, but a query usually uses two or three.
+Every unused column is bytes copied through every operator above. Column pruning
+inserts a projection that drops them as early as it is safe to do so.
+
+### Required-column analysis
+
+The rule cannot simply keep the SELECT list. A column must survive if *anything*
+above needs it, so the analysis walks the plan top-down and accumulates a
+requirement set, where each column also records why it is needed:
+
+| Operator | What its child must provide |
+|---|---|
+| Project | the columns its projection list reads (it defines its own output) |
+| Filter | its parent's requirement **+** the predicate's columns |
+| Join | its parent's requirement **+** the condition's columns, then split by relation |
+| Aggregate | the grouping keys' columns **+** the aggregate arguments' columns |
+| Sort | its parent's requirement **+** the sort keys' columns |
+| Limit | its parent's requirement (it evaluates nothing) |
+| Scan | — leaf |
+
+Columns are tracked as `(relation, column index)`, never by name — in
+`orders o1 JOIN orders o2` both sides have `amount`, and only the relation ID
+distinguishes them. At a join the requirement is split by relation, because a
+column of `orders` can only come from the side containing `orders`.
+
+Project and Aggregate deliberately do **not** pass their parent's requirement
+down: they define their own output, so anything above them is satisfied by their
+own expression lists.
+
+### Where the projection goes, and why not right above the scan
+
+A narrowing projection is inserted at the **top of each single-relation subtree**
+— above any filters, not between a filter and its scan.
+
+That placement is a correctness requirement, not a preference. Putting it
+directly above the scan creates a loop between the two rules:
+
+```
+pruning inserts:   Filter [u.age > 20]            pushdown then pushes the
+                   └── Project [u.id,u.name,u.age] filter below the Project…
+                       └── Scan users
+
+next pass:         Project [u.id,u.name,u.age]     …and pruning inserts another
+                   └── Filter [u.age > 20]         Project above the scan.
+                       └── Project […]             Forever.
+                           └── Scan users
+```
+
+Each rule looks correct alone; together they grow the plan without bound. The
+20-pass cap would stop the hang but leave a bloated plan. Inserting above the
+filter chain means no filter is ever directly above an inserted projection, so
+the rules cannot oscillate, and the second pass finds a projection already
+carrying exactly the required columns and leaves it alone. The rule is idempotent
+by construction.
+
+**The honest cost.** For a query over a single relation the subtree root *is* the
+final projection, so nothing is inserted:
+
+```
+SELECT name FROM users WHERE age > 20     →  plan unchanged
+```
+
+That is defensible — the final projection already narrows the output, so a second
+one below it would not change what any operator emits — but the Filter does still
+see all seven columns. A physical scan with a column list (a later milestone)
+is the proper fix.
+
+The rule also never edits an existing projection list. It only inserts. That is
+what guarantees the plan's output schema is unchanged, which is the invariant
+every pruning test checks.
+
+### Example
+
+```bash
+./build/cli/qpe --optimize --sql "SELECT u.name FROM users u JOIN orders o ON u.id = o.user_id"
+```
+
+```
+=== OPTIMIZED PLAN ===
+#4 LogicalProject [u.name]
+└── #3 LogicalJoin [INNER, (u.id = o.user_id)]
+    ├── #5 LogicalProject [u.id, u.name]
+    │   └── #1 LogicalScan [users AS u]
+    └── #6 LogicalProject [o.user_id]
+        └── #2 LogicalScan [orders AS o]
+```
+
+`u.id` and `o.user_id` survive although the query selects neither — the join
+condition needs them. `users` drops 5 of 7 columns, `orders` 4 of 5. The event
+explains itself from the requirement set:
+
+```
+Only 2 of LogicalScan #1's 7 columns are used anywhere above it: `u.id` (the join
+condition of LogicalJoin #3) and `u.name` (the projection list of LogicalProject
+#4). A projection is inserted to drop the other 5, so narrower tuples flow into
+LogicalJoin #3. Row count is unaffected: under SQL's bag semantics a projection
+changes tuple width, not cardinality.
+```
+
+### Rule ordering
+
+Pushdown runs first, then pruning. Moving filters does not change *which* columns
+the plan needs — the requirement is a union over all ancestors, so a predicate's
+columns are required wherever the predicate sits — but it does change where they
+are needed, and running pushdown on the simpler tree keeps pushdown simple. The
+driver then runs both rules again; the second pass changes nothing, which is how
+the optimizer knows it has converged.
+
+One nice interaction: because pruning runs *after* pushdown, a column used only
+by a filter that has moved down to a scan does not have to survive that filter.
+In `SELECT u.name … WHERE u.age > 20`, the inserted projection keeps `u.id` and
+`u.name` but not `u.age` — the filter below it has already consumed `age`.
+
+### Why optimizer correctness matters more than optimizer cleverness
+
+A planner that produces a slow plan costs time. A planner that produces a wrong
+plan returns wrong answers, silently, and no amount of downstream testing finds
+it. So every rule here is conservative by default, every transformation is
+justified by a named algebraic law, and the optimizer validates its own output
+before returning it — falling back to the unoptimized plan if a rule ever
+produces something ill-formed.
 
 ## Supported SQL subset
 
@@ -403,10 +707,14 @@ core/src/
   catalog/  DataType, Schema, Catalog, RelationSet
   binder/   Scope, BoundExpression, Binder
   algebra/  RelationalExpr + notation renderer
-  plan/     PlanNode, LogicalPlan, Planner, tree printer
-  json/     JsonWriter, AST + plan serialization
+  plan/     PlanNode, LogicalPlan, Planner, tree printer, validator
+  opt/      Optimizer driver, rule interface, events, join policy,
+            predicate utilities, required-column analysis,
+            rules/{PredicatePushdown, ProjectionPruning}
+  json/     JsonWriter, AST + plan + optimization serialization
 cli/        Command-line driver
-tests/unit/ 232 GoogleTest cases
+tests/unit/    331 GoogleTest cases
+tests/support/ plan builder + test-only reference evaluator
 docs/       Frozen SQL grammar, milestone reports
 third_party/googletest
 ```

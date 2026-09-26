@@ -6,6 +6,8 @@
 
 #include <gtest/gtest.h>
 
+#include "opt/predicate_utils.hpp"
+#include "plan/plan_validator.hpp"
 #include "plan_helpers.hpp"
 
 using namespace qpe;
@@ -83,13 +85,14 @@ TEST(Plan, GroupByProducesAggregate) {
 TEST(Plan, OrderByAndLimit) {
     auto r = runPipeline("SELECT name FROM users ORDER BY name LIMIT 10");
     ASSERT_TRUE(r.ok()) << r.firstError();
-    EXPECT_EQ(spine(r.root()), (std::vector<L>{L::LogicalLimit, L::LogicalSort,
-                                               L::LogicalProject, L::LogicalScan}));
+    // Sort sits BELOW Project so it can use columns the projection drops.
+    EXPECT_EQ(spine(r.root()), (std::vector<L>{L::LogicalLimit, L::LogicalProject,
+                                               L::LogicalSort, L::LogicalScan}));
 
     const auto& limit = r.root();
     EXPECT_EQ(limit.limitCount, 10);
 
-    const auto& sort = *childAt(r.root(), 1);
+    const auto& sort = *childAt(r.root(), 2);
     ASSERT_EQ(sort.sortKeys.size(), 1u);
     ASSERT_EQ(sort.sortDirections.size(), 1u);
     EXPECT_EQ(sort.sortDirections[0], SortDirection::Ascending);
@@ -104,7 +107,7 @@ TEST(Plan, FullClauseOrderIsCanonical) {
         "WHERE o.amount > 100 GROUP BY o.user_id ORDER BY o.user_id DESC LIMIT 5");
     ASSERT_TRUE(r.ok()) << r.firstError();
     EXPECT_EQ(spine(r.root()),
-              (std::vector<L>{L::LogicalLimit, L::LogicalSort, L::LogicalProject,
+              (std::vector<L>{L::LogicalLimit, L::LogicalProject, L::LogicalSort,
                               L::LogicalAggregate, L::LogicalFilter, L::LogicalJoin,
                               L::LogicalScan}));
 }
@@ -112,7 +115,7 @@ TEST(Plan, FullClauseOrderIsCanonical) {
 TEST(Plan, SortDirectionPreserved) {
     auto r = runPipeline("SELECT name FROM users ORDER BY name DESC, age ASC");
     ASSERT_TRUE(r.ok()) << r.firstError();
-    const auto& sort = *childAt(r.root(), 0);
+    const auto& sort = *childAt(r.root(), 1);
     ASSERT_EQ(sort.op, L::LogicalSort);
     ASSERT_EQ(sort.sortDirections.size(), 2u);
     EXPECT_EQ(sort.sortDirections[0], SortDirection::Descending);
@@ -308,10 +311,11 @@ TEST(Schema, SortAndLimitPassSchemaThrough) {
     auto r = runPipeline("SELECT name FROM users ORDER BY name LIMIT 5");
     ASSERT_TRUE(r.ok());
     const auto& limit   = r.root();
-    const auto& sort    = *childAt(r.root(), 1);
-    const auto& project = *childAt(r.root(), 2);
+    const auto& project = *childAt(r.root(), 1);
+    const auto& sort    = *childAt(r.root(), 2);
+    const auto& scan    = *childAt(r.root(), 3);
     EXPECT_EQ(limit.outputSchema.size(), project.outputSchema.size());
-    EXPECT_EQ(sort.outputSchema.size(),  project.outputSchema.size());
+    EXPECT_EQ(sort.outputSchema.size(),  scan.outputSchema.size());
 }
 
 TEST(Schema, StarProjectionEmitsEveryColumn) {
@@ -475,5 +479,42 @@ TEST(Estimates, AreUnsetInMilestone3) {
         EXPECT_FALSE(n->estimates.totalCost.has_value());
         EXPECT_FALSE(n->estimates.any());
         for (const auto& c : n->children) stack.push_back(c.get());
+    }
+}
+
+// ------------------------------------ Milestone 4 regression tests -----------
+
+TEST(Plan, OrderByNonSelectedColumnProducesValidPlan) {
+    // Regression: Sort used to sit above Project, so sorting by a column the
+    // query does not select referenced a column that no longer existed.
+    auto r = runPipeline("SELECT name FROM users ORDER BY age");
+    ASSERT_TRUE(r.ok()) << r.firstError();
+    EXPECT_TRUE(validatePlan(*r.plan).empty());
+    const auto& sort = *childAt(r.root(), 1);
+    ASSERT_EQ(sort.op, L::LogicalSort);
+    EXPECT_TRUE(isComputableFrom(*sort.sortKeys[0], childAt(r.root(), 2)->outputSchema));
+}
+
+TEST(Plan, OrderByAggregateResultIsValid) {
+    auto r = runPipeline(
+        "SELECT user_id, COUNT(*) FROM orders GROUP BY user_id ORDER BY COUNT(*) DESC");
+    ASSERT_TRUE(r.ok()) << r.firstError();
+    EXPECT_TRUE(validatePlan(*r.plan).empty());
+}
+
+TEST(Plan, EveryPlannedQueryValidates) {
+    const char* queries[] = {
+        "SELECT name FROM users",
+        "SELECT name FROM users WHERE age > 20 ORDER BY city DESC LIMIT 3",
+        "SELECT u.name, o.amount FROM users u JOIN orders o ON u.id = o.user_id",
+        "SELECT user_id, COUNT(*), SUM(amount) FROM orders GROUP BY user_id",
+        "SELECT * FROM users u JOIN orders o ON u.id = o.user_id "
+        "JOIN accounts a ON a.id = u.id WHERE a.balance > 1 ORDER BY o.amount",
+    };
+    for (const char* q : queries) {
+        auto r = runPipeline(q);
+        ASSERT_TRUE(r.ok()) << q << ": " << r.firstError();
+        const auto problems = validatePlan(*r.plan);
+        EXPECT_TRUE(problems.empty()) << q << ": " << problems[0];
     }
 }

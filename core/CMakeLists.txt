@@ -18,8 +18,17 @@ add_library(qpe_core STATIC
     src/plan/plan_node.cpp
     src/plan/planner.cpp
     src/plan/plan_printer.cpp
+    src/plan/plan_validator.cpp
+    src/opt/predicate_utils.cpp
+    src/opt/optimization_event.cpp
+    src/opt/join_pushdown_policy.cpp
+    src/opt/required_columns.cpp
+    src/opt/rules/predicate_pushdown.cpp
+    src/opt/rules/projection_pruning.cpp
+    src/opt/optimizer.cpp
     src/json/json_writer.cpp
     src/json/serialize_ast.cpp
     src/json/serialize_plan.cpp
+    src/json/serialize_optimizer.cpp
 )
 target_include_directories(qpe_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)

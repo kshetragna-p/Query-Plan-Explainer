@@ -125,6 +125,28 @@ void PlanNode::recomputeDerivedFields() {
     }
 }
 
+PlanNodePtr PlanNode::clone() const {
+    auto c = std::make_unique<PlanNode>(op);
+    c->id           = id;
+    c->outputSchema = outputSchema;
+    c->relations    = relations;
+    c->estimates    = estimates;
+    c->tableName    = tableName;
+    c->alias        = alias;
+    c->relation     = relation;
+    c->joinType     = joinType;
+    c->limitCount   = limitCount;
+    c->projectionNames = projectionNames;
+    c->sortDirections  = sortDirections;
+    if (predicate) c->predicate = predicate->clone();
+    for (const auto& e : projections)  c->projections.push_back(e->clone());
+    for (const auto& e : groupingKeys) c->groupingKeys.push_back(e->clone());
+    for (const auto& e : aggregates)   c->aggregates.push_back(e->clone());
+    for (const auto& e : sortKeys)     c->sortKeys.push_back(e->clone());
+    for (const auto& ch : children)    c->children.push_back(ch->clone());
+    return c;
+}
+
 size_t LogicalPlan::nodeCount() const {
     size_t count = 0;
     std::vector<const PlanNode*> stack{root_.get()};

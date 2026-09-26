@@ -15,8 +15,16 @@ add_executable(qpe_tests
     unit/binder_test.cpp
     unit/planner_test.cpp
     unit/serialize_plan_test.cpp
+    unit/predicate_utils_test.cpp
+    unit/plan_validator_test.cpp
+    unit/pushdown_test.cpp
+    unit/pruning_test.cpp
+    unit/optimizer_test.cpp
+    unit/pushdown_property_test.cpp
+    support/reference_evaluator.cpp
 )
 target_link_libraries(qpe_tests PRIVATE qpe_core GTest::gtest_main)
+target_include_directories(qpe_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 include(GoogleTest)
 gtest_discover_tests(qpe_tests)

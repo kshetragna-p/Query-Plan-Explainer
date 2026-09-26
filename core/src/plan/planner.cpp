@@ -92,6 +92,18 @@ RelationalExprPtr Planner::buildRelationalAlgebra(const BoundQuery& query) {
         current = std::move(agg);
     }
 
+    // ORDER BY -> τ, below π for the same reason as in the logical plan: the
+    // sort may reference columns the projection does not keep.
+    if (!query.orderBy.empty()) {
+        auto sort = std::make_unique<RelationalExpr>(RelationalOperator::Sort);
+        for (const auto& o : query.orderBy) {
+            sort->sortKeys.push_back(o.expression->clone());
+            sort->sortDirections.push_back(o.direction);
+        }
+        sort->operands.push_back(std::move(current));
+        current = std::move(sort);
+    }
+
     // SELECT -> π
     {
         auto proj = std::make_unique<RelationalExpr>(RelationalOperator::Projection);
@@ -101,17 +113,6 @@ RelationalExprPtr Planner::buildRelationalAlgebra(const BoundQuery& query) {
         }
         proj->operands.push_back(std::move(current));
         current = std::move(proj);
-    }
-
-    // ORDER BY -> τ
-    if (!query.orderBy.empty()) {
-        auto sort = std::make_unique<RelationalExpr>(RelationalOperator::Sort);
-        for (const auto& o : query.orderBy) {
-            sort->sortKeys.push_back(o.expression->clone());
-            sort->sortDirections.push_back(o.direction);
-        }
-        sort->operands.push_back(std::move(current));
-        current = std::move(sort);
     }
 
     // LIMIT
@@ -240,29 +241,20 @@ LogicalPlanPtr Planner::buildLogicalPlan(const BoundQuery& query) {
         current = std::move(agg);
     }
 
-    // 5. SELECT (projection)
+    // 5. ORDER BY — placed BELOW the projection.
     //
-    // Projection sits above aggregation and below sorting. Placing it here
-    // keeps every column available to WHERE and GROUP BY (which ran earlier),
-    // while ORDER BY above still sees the pre-projection columns through the
-    // Sort node's pass-through schema. Narrowing the column list is projection
-    // *pruning*, which is Milestone 4.
-    {
-        auto proj = makeNode(LogicalOperatorType::LogicalProject);
-        for (const auto& item : query.selectList) {
-            proj->projections.push_back(item.expression->clone());
-            proj->projectionNames.push_back(item.outputName);
-        }
-        proj->outputSchema = projectionSchema(proj->projections, proj->projectionNames);
-        proj->children.push_back(std::move(current));
-        // recomputeDerivedFields would clobber the schema we just set for
-        // Project, so we call it only for `relations` — which it computes from
-        // children and leaves the Project schema alone (see the switch there).
-        proj->recomputeDerivedFields();
-        current = std::move(proj);
-    }
-
-    // 6. ORDER BY
+    // Milestone 4 fix. This used to sit above the Project, which broke any
+    // query sorting by a column it does not select: in
+    //     SELECT name FROM users ORDER BY age
+    // the Project emits only `name`, so a Sort above it has no `age` to sort by.
+    // The plan validator caught it.
+    //
+    // Sorting before projecting is always well-defined (every base column and
+    // every aggregate result is still available) and always equivalent: under
+    // SQL's bag semantics a projection never adds, removes or reorders rows, so
+    // π(τ(R)) and τ(π(R)) produce the same ordered result whenever the latter
+    // is even computable. PostgreSQL makes the same choice, carrying
+    // sort-only columns as hidden "resjunk" entries.
     if (!query.orderBy.empty()) {
         auto sort = makeNode(LogicalOperatorType::LogicalSort);
         for (const auto& o : query.orderBy) {
@@ -272,6 +264,23 @@ LogicalPlanPtr Planner::buildLogicalPlan(const BoundQuery& query) {
         sort->children.push_back(std::move(current));
         sort->recomputeDerivedFields();
         current = std::move(sort);
+    }
+
+    // 6. SELECT (projection)
+    //
+    // Everything below still sees every column it needs. Narrowing the column
+    // lists underneath is projection *pruning*, a later optimization.
+    {
+        auto proj = makeNode(LogicalOperatorType::LogicalProject);
+        for (const auto& item : query.selectList) {
+            proj->projections.push_back(item.expression->clone());
+            proj->projectionNames.push_back(item.outputName);
+        }
+        proj->outputSchema = projectionSchema(proj->projections, proj->projectionNames);
+        proj->children.push_back(std::move(current));
+        // Computes `relations` from the child; leaves the Project schema alone.
+        proj->recomputeDerivedFields();
+        current = std::move(proj);
     }
 
     // 7. LIMIT
