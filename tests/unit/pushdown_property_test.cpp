@@ -4,7 +4,19 @@
 //   1. run SQL through the full pipeline (lexer -> parser -> binder -> planner),
 //   2. optimize with BOTH rules (pushdown then pruning),
 //   3. EXECUTE both plans with the test-only reference evaluator,
-//   4. demand identical rows in identical order.
+//   4. demand identical rows (as a multiset).
+//
+// Why a multiset and not a sequence: joining in a different order legitimately
+// changes the order a nested loop emits rows. SQL only promises an order when
+// ORDER BY says so, so comparing sequences would make the ORACLE wrong rather
+// than catch an optimizer bug. Multiset equality still catches every wrong filter
+// placement, every dropped column and every lost predicate — the earlier
+// milestones' mutants are all still killed by it.
+//
+// For the same reason the generator no longer emits LIMIT: without a total
+// ordering, *which* rows an unordered LIMIT keeps is undefined in SQL, so the
+// two plans could legally differ. LIMIT as a pushdown barrier stays covered by
+// the hand-built plan tests in pushdown_test.cpp.
 //
 // Structural tests show a predicate landed where we intended. This shows the
 // move preserved the query's meaning — including for combinations nobody
@@ -12,6 +24,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <random>
 #include <sstream>
 
@@ -70,7 +83,9 @@ public:
 
     // --------------------------------------------------------------- query ---
     std::string query(bool& grouped) {
-        const int n = 1 + pick(3);
+        // 1..4 relations. Going to 4 exercises 4-table subset DP (81 splits) and
+        // makes reordered, non-empty queries common enough to be a real oracle.
+        const int n = 1 + pick(4);
         aliases_.clear();
         tableIdx_.clear();
         for (int i = 0; i < n; ++i) {
@@ -105,10 +120,7 @@ public:
             select << (coin(20) ? intColumn(pick(n)) + " + 1" : anyColumn(pick(n)));
         }
         std::string sql = select.str() + from.str() + where;
-        if (coin(40)) {
-            sql += " ORDER BY " + anyColumn(pick(n)) + (coin(50) ? " DESC" : "");
-            if (coin(50)) sql += " LIMIT " + std::to_string(1 + pick(5));
-        }
+        if (coin(40)) sql += " ORDER BY " + anyColumn(pick(n)) + (coin(50) ? " DESC" : "");
         return sql;
     }
 
@@ -187,7 +199,8 @@ private:
     std::vector<int>         tableIdx_;
 };
 
-struct Stats { int queries = 0, moved = 0, merged = 0, blocked = 0, grouped = 0, rows = 0, nonEmpty = 0, movedNonEmpty = 0, pruned = 0, prunedNonEmpty = 0; };
+struct Stats { int queries = 0, moved = 0, merged = 0, blocked = 0, grouped = 0, rows = 0, nonEmpty = 0, movedNonEmpty = 0, pruned = 0, prunedNonEmpty = 0,
+                     reordered = 0, reorderedNonEmpty = 0; };
 
 }  // namespace
 
@@ -212,11 +225,17 @@ TEST(PushdownProperty, OptimizedPlansReturnIdenticalResults) {
         ASSERT_EQ(allConjuncts(o.before()), allConjuncts(o.after()));
         ASSERT_EQ(o.before().outputSchema.toString(), o.after().outputSchema.toString());
 
-        // THE property: same rows, same order.
-        const auto before = queryResult(o.before(), db);
-        const auto after  = queryResult(o.after(), db);
-        ASSERT_EQ(before, after) << "\n--- original ---\n" << rowsToString(before)
-                                 << "--- optimized ---\n" << rowsToString(after)
+        // THE property: the same rows come out, as a multiset.
+        auto before = queryResult(o.before(), db);
+        auto after  = queryResult(o.after(), db);
+        ASSERT_EQ(before.size(), after.size())
+            << "row count changed\n--- original ---\n" << rowsToString(before)
+            << "--- optimized ---\n" << rowsToString(after)
+            << printLogicalPlan(o.before()) << printLogicalPlan(o.after());
+        std::sort(before.begin(), before.end());
+        std::sort(after.begin(), after.end());
+        ASSERT_EQ(before, after) << "\n--- original (sorted) ---\n" << rowsToString(before)
+                                 << "--- optimized (sorted) ---\n" << rowsToString(after)
                                  << printLogicalPlan(o.before()) << printLogicalPlan(o.after());
 
         // Idempotent.
@@ -234,6 +253,10 @@ TEST(PushdownProperty, OptimizedPlansReturnIdenticalResults) {
         if (o.result.count(EventOutcome::Pushed) > 0)         stats.moved++;
         if (o.result.count(EventOutcome::MergedIntoJoin) > 0) stats.merged++;
         if (o.result.count(EventOutcome::Blocked) > 0)        stats.blocked++;
+        if (o.result.count(EventOutcome::JoinReordered) > 0) {
+            stats.reordered++;
+            if (!before.empty()) stats.reorderedNonEmpty++;
+        }
         if (o.result.count(EventOutcome::ColumnsPruned) > 0) {
             stats.pruned++;
             if (!before.empty()) stats.prunedNonEmpty++;
@@ -252,11 +275,16 @@ TEST(PushdownProperty, OptimizedPlansReturnIdenticalResults) {
     // failed column lookup — but only on queries that were actually pruned.
     EXPECT_GT(stats.prunedNonEmpty, static_cast<int>(kQueries) / 10)
         << "too few pruned queries with rows — pruning would be under-tested";
+    // Join reordering is the rewrite most able to change results silently, so the
+    // corpus must actually contain reordered, non-empty queries.
+    EXPECT_GT(stats.reorderedNonEmpty, static_cast<int>(kQueries) / 20)
+        << "too few reordered queries with rows — reordering would be under-tested";
 
     std::cout << "[ property ] " << stats.queries << " queries, " << stats.moved
               << " with pushes, " << stats.merged << " with join-condition merges, "
               << stats.grouped << " grouped, " << stats.rows << " result rows compared, "
               << stats.nonEmpty << " non-empty results, " << stats.movedNonEmpty
               << " non-empty AND rewritten, " << stats.pruned << " with columns pruned ("
-              << stats.prunedNonEmpty << " of them non-empty)\n";
+              << stats.prunedNonEmpty << " of them non-empty), " << stats.reordered
+              << " with joins reordered (" << stats.reorderedNonEmpty << " non-empty)\n";
 }

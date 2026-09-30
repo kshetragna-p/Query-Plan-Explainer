@@ -1,8 +1,10 @@
 #pragma once
 #include <memory>
 #include <string>
+#include <string>
 #include <vector>
 
+#include "../cost/cost_estimator.hpp"
 #include "../plan/plan_node.hpp"
 #include "optimization_event.hpp"
 #include "rule.hpp"
@@ -33,6 +35,16 @@ struct OptimizationResult {
     std::vector<std::string> validationErrors;
     bool fellBack = false;
 
+    /// Step-by-step enumeration detail, populated only when trace collection is
+    /// enabled. The engine-side explain facility (join subsets, candidates, the
+    /// selected plan) that the UI will surface as "why this plan?".
+    std::vector<std::string> trace;
+
+    /// Which estimator ranked the cost-based decisions, and whether its numbers
+    /// are real. Reported so nobody mistakes placeholder units for costs.
+    std::string costEstimatorName;
+    bool        costEstimatesAreReal = false;
+
     size_t count(EventOutcome o) const;
 };
 
@@ -44,17 +56,28 @@ struct OptimizationResult {
 /// predicate pushdown registered, the second pass is always the confirming one.
 class Optimizer {
 public:
-    /// The standard rule set for this milestone: PredicatePushdown.
+    /// The standard rule set: PredicatePushdown, ProjectionPruning,
+    /// JoinOrderOptimization. The returned optimizer owns a placeholder cost
+    /// estimator; `withRules(estimator)` supplies a different one.
     static Optimizer withDefaultRules();
+
+    /// Same rule set, ranked by a caller-supplied estimator. This is the seam
+    /// Milestone 6 plugs the real cost model into.
+    static Optimizer withDefaultRules(std::shared_ptr<CostEstimator> estimator);
 
     void addRule(std::unique_ptr<OptimizationRule> rule);
     void setMaxPasses(int n) { maxPasses_ = n; }
+    /// Turn on the engine-side enumeration trace.
+    void setCollectTrace(bool on) { collectTrace_ = on; }
 
     OptimizationResult optimize(const LogicalPlan& plan) const;
 
 private:
     std::vector<std::unique_ptr<OptimizationRule>> rules_;
-    int maxPasses_ = 20;
+    /// Kept alive for the rules that hold a reference to it.
+    std::shared_ptr<CostEstimator> estimator_;
+    int  maxPasses_    = 20;
+    bool collectTrace_ = false;
 };
 
 }  // namespace qpe

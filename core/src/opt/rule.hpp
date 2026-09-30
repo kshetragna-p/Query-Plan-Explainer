@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -20,6 +21,13 @@ struct RuleContext {
     /// Rules append; the driver assigns sequence numbers and decides which
     /// events survive (Architecture §3.6: rules are unaware of global ordering).
     std::vector<OptimizationEvent> events;
+
+    /// Engine-side explain facility: when `collectTrace` is set, a rule may append
+    /// step-by-step detail here (the join enumerator uses it to show every subset
+    /// and candidate it considered). Off by default so normal optimization stays
+    /// allocation-light; the UI turns it on when a user asks "why this plan?".
+    bool                     collectTrace = false;
+    std::vector<std::string> trace;
 
     NodeId mintNodeId() { return (*nextNodeId)++; }
 };

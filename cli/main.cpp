@@ -24,13 +24,13 @@ namespace {
 
 struct Options {
     bool tokens = false, ast = false, algebra = false, plan = false, optimize = false;
-    bool json = false, pretty = true;
+    bool json = false, pretty = true, joins = false;
     bool nodeIds = false, schema = false, relations = false;
 };
 
 void printUsage() {
     std::cout <<
-        "qpe — Query Plan Explainer (Milestone 4: + predicate pushdown)\n"
+        "qpe — Query Plan Explainer (Milestone 5: + join-order optimization)\n"
         "\n"
         "Usage:\n"
         "  qpe --sql \"SELECT ...\" [options]\n"
@@ -42,6 +42,7 @@ void printUsage() {
         "  --algebra       Relational algebra expression\n"
         "  --plan          Logical query plan (default)\n"
         "  --optimize      Original vs optimized plan, with explained events\n"
+        "  --joins         Join graph, subset enumeration and candidate plans\n"
         "  --json          JSON for the selected stages\n"
         "  --all           Every stage\n"
         "\n"
@@ -126,8 +127,24 @@ int run(const std::string& sql, const Options& opt) {
         po.showSchema    = opt.schema;
         po.showRelations = opt.relations;
 
-        const qpe::Optimizer optimizer = qpe::Optimizer::withDefaultRules();
+        qpe::Optimizer optimizer = qpe::Optimizer::withDefaultRules();
+        optimizer.setCollectTrace(opt.joins);
         const qpe::OptimizationResult result = optimizer.optimize(*plan);
+
+        if (opt.joins) {
+            std::cout << "=== JOIN OPTIMIZATION (enumeration trace) ===\n";
+            if (result.trace.empty()) {
+                std::cout << "  (no inner-join region with two or more relations)\n";
+            }
+            for (const auto& line : result.trace) std::cout << line << "\n";
+            std::cout << "\nCost estimator: " << result.costEstimatorName << "\n"
+                      << (result.costEstimatesAreReal
+                              ? "Costs are real estimates.\n"
+                              : "NOTE: costs above are NOMINAL PLACEHOLDER UNITS, not "
+                                "cardinalities or costs. The real cost model arrives in "
+                                "Milestone 6.\n")
+                      << "\n";
+        }
 
         std::cout << "=== ORIGINAL PLAN ===\n"
                   << qpe::printLogicalPlan(*result.originalPlan, po) << "\n"
@@ -200,6 +217,7 @@ int main(int argc, char** argv) {
         else if (arg == "--algebra") { opt.algebra = true; explicitStage = true; }
         else if (arg == "--plan")    { opt.plan = true;    explicitStage = true; }
         else if (arg == "--optimize"){ opt.optimize = true; explicitStage = true; }
+        else if (arg == "--joins")   { opt.joins = true; opt.optimize = true; explicitStage = true; }
         else if (arg == "--all") {
             opt.tokens = opt.ast = opt.algebra = opt.optimize = opt.json = true;
             explicitStage = true;

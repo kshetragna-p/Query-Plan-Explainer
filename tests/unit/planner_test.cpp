@@ -264,7 +264,7 @@ TEST(Schema, JoinConcatenatesChildSchemas) {
         "SELECT u.name, o.amount FROM users u JOIN orders o ON u.id = o.user_id");
     ASSERT_TRUE(r.ok());
     const auto& join = *childAt(r.root(), 1);
-    EXPECT_EQ(join.outputSchema.size(), 7u + 5u);
+    EXPECT_EQ(join.outputSchema.size(), 7u + 6u);   // users + orders
     // Left side first, then right.
     EXPECT_EQ(join.outputSchema[0].qualifier, "u");
     EXPECT_EQ(join.outputSchema[7].qualifier, "o");

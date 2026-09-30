@@ -313,7 +313,7 @@ TEST(Binder, StarExpandsToAllColumns) {
 TEST(Binder, StarAcrossAJoinExpandsBothSides) {
     auto r = runPipeline("SELECT * FROM users u JOIN orders o ON u.id = o.user_id");
     ASSERT_TRUE(r.ok()) << r.firstError();
-    EXPECT_EQ(r.bound->selectList.size(), 7u + 5u);
+    EXPECT_EQ(r.bound->selectList.size(), 7u + 6u);   // users + orders
 }
 
 // ------------------------------------------------------------ aggregates ---

@@ -76,6 +76,8 @@ Catalog Catalog::sampleCatalog() {
             {"active",     DataType::Boolean, false},
             {"created_at", DataType::String,  true},
         }});
+    // `product_id` is appended rather than inserted so every existing column
+    // keeps its index: plans and tests identify columns by (relation, index).
     c.addTable(TableDefinition{
         "orders",
         {
@@ -84,9 +86,20 @@ Catalog Catalog::sampleCatalog() {
             {"amount",     DataType::Float,   false},
             {"status",     DataType::String,  true},
             {"created_at", DataType::String,  true},
+            {"product_id", DataType::Integer, false},
         }});
-    // A third table sharing the column name `id` with both of the above, so
-    // ambiguity tests have something realistic to work with.
+    // Added in Milestone 5 so three- and four-relation join graphs can be built
+    // from the fixture (users -> orders -> products is a chain; adding accounts
+    // makes a four-relation graph).
+    c.addTable(TableDefinition{
+        "products",
+        {
+            {"id",    DataType::Integer, false},
+            {"name",  DataType::String,  false},
+            {"price", DataType::Float,   false},
+        }});
+    // A table sharing the column name `id` with the others, so ambiguity tests
+    // have something realistic to work with.
     c.addTable(TableDefinition{
         "accounts",
         {

@@ -2,16 +2,19 @@
 
 #include <algorithm>
 #include <cstdlib>
-#include <iostream>
+#include <stdexcept>
 #include <sstream>
 
 namespace qpe::test {
 
 namespace {
 
+/// Throw rather than abort: GoogleTest turns an escaped exception into a clean
+/// failure for that one test, while abort() takes the whole binary down and hides
+/// every later result — which once made a mutation-testing run report a mutant as
+/// surviving when it had in fact crashed the suite.
 [[noreturn]] void unsupported(const std::string& what) {
-    std::cerr << "reference evaluator: unsupported " << what << "\n";
-    std::abort();
+    throw std::runtime_error("reference evaluator: unsupported " + what);
 }
 
 double asDouble(const Value& v) {

@@ -13,6 +13,7 @@ enum class EventOutcome {
     MergedIntoJoin,  ///< referenced both inputs; became part of the join condition
     FiltersMerged,   ///< two adjacent filters combined into one
     ColumnsPruned,   ///< a narrowing projection was inserted
+    JoinReordered,   ///< a join region's order was chosen by enumeration
     Blocked,         ///< could not move further; `reason` says why
 };
 

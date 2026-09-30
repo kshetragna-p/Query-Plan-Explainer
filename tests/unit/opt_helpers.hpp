@@ -190,17 +190,24 @@ inline Database sampleDatabase() {
         {int64_t{4}, S("dan"),  S("d@x"), int64_t{55}, S("C"), true,  S("d4")},
         {int64_t{5}, S("eve"),  S("e@x"), int64_t{19}, S("B"), false, S("d5")},
     };
-    // orders: id, user_id, amount, status, created_at
+    // orders: id, user_id, amount, status, created_at, product_id
     db["orders"] = {
-        {int64_t{10}, int64_t{1}, 50.0,  S("paid"),    S("d1")},
-        {int64_t{11}, int64_t{1}, 150.0, S("paid"),    S("d2")},
-        {int64_t{12}, int64_t{2}, 250.0, S("pending"), S("d3")},
-        {int64_t{13}, int64_t{3}, 120.0, S("paid"),    S("d4")},
-        {int64_t{14}, int64_t{3}, 80.0,  S("refund"),  S("d5")},
-        {int64_t{15}, int64_t{4}, 300.0, S("paid"),    S("d6")},
-        {int64_t{16}, int64_t{9}, 99.0,  S("paid"),    S("d7")},
+        {int64_t{10}, int64_t{1}, 50.0,  S("paid"),    S("d1"), int64_t{1}},
+        {int64_t{11}, int64_t{1}, 150.0, S("paid"),    S("d2"), int64_t{2}},
+        {int64_t{12}, int64_t{2}, 250.0, S("pending"), S("d3"), int64_t{2}},
+        {int64_t{13}, int64_t{3}, 120.0, S("paid"),    S("d4"), int64_t{3}},
+        {int64_t{14}, int64_t{3}, 80.0,  S("refund"),  S("d5"), int64_t{1}},
+        {int64_t{15}, int64_t{4}, 300.0, S("paid"),    S("d6"), int64_t{4}},
+        {int64_t{16}, int64_t{9}, 99.0,  S("paid"),    S("d7"), int64_t{2}},
     };
     // accounts: id, name, balance
+    // products: id, name, price
+    db["products"] = {
+        {int64_t{1}, S("widget"), 9.5},
+        {int64_t{2}, S("gadget"), 25.0},
+        {int64_t{3}, S("gizmo"),  99.0},
+        {int64_t{4}, S("doodad"), 1.5},
+    };
     db["accounts"] = {
         {int64_t{1}, S("ann"), 10.0},
         {int64_t{2}, S("bob"), 0.0},

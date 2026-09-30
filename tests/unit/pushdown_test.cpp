@@ -84,7 +84,7 @@ TEST(Pushdown, MovedFilterHasCorrectRelationSetAndSchema) {
     const PlanNode* f = filterAboveScan(o.after(), "o");
     ASSERT_NE(f, nullptr);
     EXPECT_EQ(f->relations, relationSetOf(1));              // was {R0,R1} above the join
-    EXPECT_EQ(f->outputSchema.size(), 5u);                  // orders' columns only
+    EXPECT_EQ(f->outputSchema.size(), 6u);                  // orders' columns only
     EXPECT_EQ(f->outputSchema.toString(), f->children[0]->outputSchema.toString());
 }
 

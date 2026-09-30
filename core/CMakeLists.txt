@@ -23,8 +23,13 @@ add_library(qpe_core STATIC
     src/opt/optimization_event.cpp
     src/opt/join_pushdown_policy.cpp
     src/opt/required_columns.cpp
+    src/opt/join_graph.cpp
+    src/opt/join_graph_extractor.cpp
+    src/opt/join_enumerator.cpp
+    src/cost/cost_estimator.cpp
     src/opt/rules/predicate_pushdown.cpp
     src/opt/rules/projection_pruning.cpp
+    src/opt/rules/join_reordering.cpp
     src/opt/optimizer.cpp
     src/json/json_writer.cpp
     src/json/serialize_ast.cpp

@@ -61,9 +61,18 @@ void serializeOptimizationResult(JsonWriter& w, const OptimizationResult& r) {
     w.field("mergedIntoJoin", static_cast<int64_t>(r.count(EventOutcome::MergedIntoJoin)));
     w.field("filtersMerged",  static_cast<int64_t>(r.count(EventOutcome::FiltersMerged)));
     w.field("columnsPruned",  static_cast<int64_t>(r.count(EventOutcome::ColumnsPruned)));
+    w.field("joinsReordered", static_cast<int64_t>(r.count(EventOutcome::JoinReordered)));
     w.field("blocked",        static_cast<int64_t>(r.count(EventOutcome::Blocked)));
     w.field("fellBack",       r.fellBack);
+    w.field("costEstimator",  r.costEstimatorName);
+    // Explicit, so a consumer can never present placeholder units as real costs.
+    w.field("costEstimatesAreReal", r.costEstimatesAreReal);
     w.endObject();
+
+    w.key("trace");
+    w.beginArray();
+    for (const auto& line : r.trace) w.value(line);
+    w.endArray();
     w.endObject();
 }
 

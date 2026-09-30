@@ -19,6 +19,9 @@ add_executable(qpe_tests
     unit/plan_validator_test.cpp
     unit/pushdown_test.cpp
     unit/pruning_test.cpp
+    unit/join_graph_test.cpp
+    unit/join_enumerator_test.cpp
+    unit/join_reordering_test.cpp
     unit/optimizer_test.cpp
     unit/pushdown_property_test.cpp
     support/reference_evaluator.cpp

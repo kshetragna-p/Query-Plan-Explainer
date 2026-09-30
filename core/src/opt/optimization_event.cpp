@@ -8,6 +8,7 @@ const char* toString(EventOutcome o) {
         case EventOutcome::MergedIntoJoin: return "MergedIntoJoin";
         case EventOutcome::FiltersMerged:  return "FiltersMerged";
         case EventOutcome::ColumnsPruned:  return "ColumnsPruned";
+        case EventOutcome::JoinReordered:  return "JoinReordered";
         case EventOutcome::Blocked:        return "Blocked";
     }
     return "Unknown";
