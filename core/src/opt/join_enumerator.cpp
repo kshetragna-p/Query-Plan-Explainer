@@ -224,7 +224,12 @@ JoinEnumerationResult JoinEnumerator::enumerate() {
                 }
             }
             if (candidate.estimates.estimatedRows.has_value()) {
-                line << "   nominal rows=" << *candidate.estimates.estimatedRows
+                // Label the figures by what the estimator actually provides, rather
+                // than hardcoding "nominal": with a real cost model these are
+                // estimated rows and cost units, and calling them nominal would be
+                // as misleading as the reverse was in Milestone 5.
+                line << (estimator_.providesRealCosts() ? "   est. rows=" : "   nominal rows=")
+                     << *candidate.estimates.estimatedRows
                      << " cost=" << candidate.estimates.totalCost.value_or(0.0);
             } else {
                 line << "   cost unavailable";

@@ -11,6 +11,8 @@
 #include "opt/rules/projection_pruning.hpp"
 #include "opt/predicate_utils.hpp"
 #include "plan/plan_validator.hpp"
+#include "cost/statistics_cost_estimator.hpp"
+#include "stats/statistics.hpp"
 #include "plan_helpers.hpp"
 
 namespace qpe::test {
@@ -33,6 +35,27 @@ inline Optimized optimizeSql(const std::string& sql) {
 
 inline OptimizationResult optimizePlan(const LogicalPlan& plan) {
     return Optimizer::withDefaultRules().optimize(plan);
+}
+
+/// The same pipeline, but ranked by the REAL Milestone 6 cost model over supplied
+/// statistics, so a test can check that statistics-driven join ordering is still
+/// semantically correct.
+///
+/// `optimizeSql` above deliberately keeps the placeholder estimator: Milestone 5's
+/// enumeration tests assert particular orders, and they are testing the enumeration
+/// algorithm, not the cost model. Pinning them to a fixed, statistics-independent
+/// ranking is what keeps them meaningful. This helper is the counterpart for tests
+/// that are about the cost model.
+inline Optimized optimizeSqlWithStatistics(const std::string& sql,
+                                           std::shared_ptr<StatisticsCatalog> stats) {
+    Optimized o;
+    o.pipeline = runPipeline(sql);
+    if (!o.pipeline.ok()) return o;
+    auto estimator = std::make_shared<StatisticsCostEstimator>(std::move(stats));
+    estimator->setRelationNames(
+        CardinalityEstimator::collectRelationNames(o.pipeline.plan->root()));
+    o.result = Optimizer::withDefaultRules(estimator).optimize(*o.pipeline.plan);
+    return o;
 }
 
 /// One rule only, so a test can pin down that rule's behaviour without the other

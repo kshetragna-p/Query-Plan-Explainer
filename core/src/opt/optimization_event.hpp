@@ -14,12 +14,20 @@ enum class EventOutcome {
     FiltersMerged,   ///< two adjacent filters combined into one
     ColumnsPruned,   ///< a narrowing projection was inserted
     JoinReordered,   ///< a join region's order was chosen by enumeration
+    PhysicalOperatorSelected,  ///< one algorithm chosen from several costed candidates
     Blocked,         ///< could not move further; `reason` says why
 };
 
 const char* toString(EventOutcome o);
 
-/// Reserved for Milestone 6: the estimated effect of a transformation.
+/// The estimated effect of a transformation, in cost units.
+///
+/// Populated from Milestone 6 onward, and only where a real comparison exists:
+/// physical operator selection has two costed candidates, so `costBefore` holds
+/// the alternative that was rejected and `costAfter` the one selected. These are
+/// ESTIMATES produced by this project's own cost model. They are not
+/// measurements, they are not milliseconds, and they are not comparable with any
+/// other system's cost figures.
 struct CostDelta {
     std::optional<double> rowsBefore, rowsAfter, costBefore, costAfter;
 };
@@ -55,7 +63,7 @@ struct OptimizationEvent {
     std::string  after;              ///< where it is evaluated now
     std::string  reason;             ///< why the move is valid (or impossible)
 
-    std::optional<CostDelta> costImpact;   ///< null until Milestone 6
+    std::optional<CostDelta> costImpact;   ///< set where a real cost comparison exists
 };
 
 }  // namespace qpe

@@ -8,7 +8,7 @@ namespace qpe {
 
 /// Which pipeline stage produced a diagnostic. Lets the frontend show
 /// "your SQL failed at parsing" vs "at binding" without string matching.
-enum class DiagnosticStage { Lexer, Parser, Binder, Planner, Optimizer };
+enum class DiagnosticStage { Lexer, Parser, Binder, Planner, Optimizer, Statistics };
 
 inline const char* toString(DiagnosticStage s) {
     switch (s) {
@@ -17,6 +17,7 @@ inline const char* toString(DiagnosticStage s) {
         case DiagnosticStage::Binder:    return "binder";
         case DiagnosticStage::Planner:   return "planner";
         case DiagnosticStage::Optimizer: return "optimizer";
+        case DiagnosticStage::Statistics: return "statistics";
     }
     return "unknown";
 }

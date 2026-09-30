@@ -36,6 +36,7 @@ std::string Diagnostic::format(const std::string& source, bool withCaret) const 
         case DiagnosticStage::Binder:    stageWord = "Binding error";  break;
         case DiagnosticStage::Planner:   stageWord = "Planning error"; break;
         case DiagnosticStage::Optimizer: stageWord = "Optimizer error";break;
+        case DiagnosticStage::Statistics: stageWord = "Statistics error"; break;
     }
 
     out << stageWord << " at " << location.toString() << ":\n";

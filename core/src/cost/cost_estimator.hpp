@@ -39,8 +39,9 @@ public:
     /// which estimator produced a decision.
     virtual const char* name() const = 0;
 
-    /// False for every estimator in this milestone. The optimizer reports this
-    /// alongside its decisions so no one mistakes nominal units for real costs.
+    /// True only for `StatisticsCostEstimator` (Milestone 6). The optimizer reports
+    /// this alongside its decisions so no one mistakes nominal units for real
+    /// costs.
     virtual bool providesRealCosts() const = 0;
 
     virtual PlanEstimates estimateScan(const PlanNode& scan) const = 0;
@@ -51,6 +52,18 @@ public:
     virtual PlanEstimates estimateJoin(const JoinCostInput& join,
                                        const PlanEstimates& left,
                                        const PlanEstimates& right) const = 0;
+
+    /// Added in Milestone 6. Milestone 5 only needed the four operators that can
+    /// appear inside a join region; a full plan also has these three, and
+    /// `estimateSubtree` used to pass their input straight through. They are pure
+    /// virtual rather than defaulted so that a new estimator cannot silently
+    /// inherit "a sort is free".
+    virtual PlanEstimates estimateSort(const PlanNode& sort,
+                                       const PlanEstimates& input) const = 0;
+    virtual PlanEstimates estimateAggregate(const PlanNode& aggregate,
+                                            const PlanEstimates& input) const = 0;
+    virtual PlanEstimates estimateLimit(const PlanNode& limit,
+                                        const PlanEstimates& input) const = 0;
 
     /// Walk a subtree bottom-up and estimate its result. Used for the leaves of
     /// the join graph, which after Milestone 4 are Project/Filter chains over a
@@ -74,6 +87,9 @@ public:
     PlanEstimates estimateProjection(const PlanNode&, const PlanEstimates&) const override { return {}; }
     PlanEstimates estimateJoin(const JoinCostInput&, const PlanEstimates&,
                                const PlanEstimates&) const override { return {}; }
+    PlanEstimates estimateSort(const PlanNode&, const PlanEstimates&) const override { return {}; }
+    PlanEstimates estimateAggregate(const PlanNode&, const PlanEstimates&) const override { return {}; }
+    PlanEstimates estimateLimit(const PlanNode&, const PlanEstimates&) const override { return {}; }
 };
 
 /// ### TEMPORARY — REPLACE IN MILESTONE 6 ###
@@ -110,6 +126,12 @@ public:
                                      const PlanEstimates& input) const override;
     PlanEstimates estimateJoin(const JoinCostInput& join, const PlanEstimates& left,
                                const PlanEstimates& right) const override;
+    PlanEstimates estimateSort(const PlanNode& sort,
+                               const PlanEstimates& input) const override;
+    PlanEstimates estimateAggregate(const PlanNode& aggregate,
+                                    const PlanEstimates& input) const override;
+    PlanEstimates estimateLimit(const PlanNode& limit,
+                                const PlanEstimates& input) const override;
 };
 
 }  // namespace qpe

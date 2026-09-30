@@ -25,10 +25,14 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
+#include <functional>
+#include <memory>
 #include <random>
 #include <sstream>
 
 #include "opt_helpers.hpp"
+#include "physical/physical_planner.hpp"
 
 using namespace qpe;
 using namespace qpe::test;
@@ -287,4 +291,110 @@ TEST(PushdownProperty, OptimizedPlansReturnIdenticalResults) {
               << " non-empty AND rewritten, " << stats.pruned << " with columns pruned ("
               << stats.prunedNonEmpty << " of them non-empty), " << stats.reordered
               << " with joins reordered (" << stats.reorderedNonEmpty << " non-empty)\n";
+}
+
+// The same differential property, but with join order chosen by the REAL cost
+// model over supplied statistics.
+//
+// Why this needs its own run rather than replacing the one above: the two tests
+// check different things. The first pins the enumeration algorithm to a fixed,
+// statistics-independent ranking so that a change in the *cost model* cannot
+// silently alter what the *enumerator* tests assert. This one checks the thing the
+// first cannot — that the orders a real cost model prefers are also correct.
+//
+// Statistics are generated per seed from the actual fixture data, so the estimates
+// are about the rows the reference evaluator will really see. That matters: it is
+// what makes the chosen orders vary across seeds instead of converging on one shape.
+TEST(CostModelProperty, PlansChosenByTheRealCostModelReturnIdenticalResults) {
+    constexpr uint32_t kQueries = 600;
+    int queries = 0, reordered = 0, reorderedNonEmpty = 0, rows = 0, nonEmpty = 0;
+    int hashChosen = 0, nestedLoopChosen = 0, physicalDecisions = 0;
+
+    for (uint32_t seed = 1; seed <= kQueries; ++seed) {
+        Generator gen(seed);
+        const Database db = gen.database();
+        bool grouped = false;
+        const std::string sql = gen.query(grouped);
+        SCOPED_TRACE("seed " + std::to_string(seed) + ": " + sql);
+
+        // Statistics derived from the generated data, so the estimates describe the
+        // rows the evaluator will actually produce.
+        DatabaseStatistics ds;
+        for (const auto& [table, tableRows] : db) {
+            TableStatistics t;
+            t.rowCount = static_cast<double>(tableRows.size());
+            ds.tables[table] = std::move(t);
+        }
+        auto stats = std::make_shared<InMemoryStatisticsCatalog>(std::move(ds), "generated");
+
+        auto o = optimizeSqlWithStatistics(sql, stats);
+        ASSERT_TRUE(o.pipeline.ok()) << o.pipeline.firstError();
+        ASSERT_FALSE(o.result.fellBack) << o.result.validationErrors.at(0);
+        ASSERT_TRUE(o.result.reachedFixpoint);
+        ASSERT_TRUE(o.result.costEstimatesAreReal);
+        ASSERT_EQ(allConjuncts(o.before()), allConjuncts(o.after()));
+        ASSERT_EQ(o.before().outputSchema.toString(), o.after().outputSchema.toString());
+
+        auto before = queryResult(o.before(), db);
+        auto after  = queryResult(o.after(), db);
+        ASSERT_EQ(before.size(), after.size())
+            << "row count changed\n--- original ---\n" << rowsToString(before)
+            << "--- optimized ---\n" << rowsToString(after)
+            << printLogicalPlan(o.before()) << printLogicalPlan(o.after());
+        std::sort(before.begin(), before.end());
+        std::sort(after.begin(), after.end());
+        ASSERT_EQ(before, after) << "\n--- original (sorted) ---\n" << rowsToString(before)
+                                 << "--- optimized (sorted) ---\n" << rowsToString(after)
+                                 << printLogicalPlan(o.before()) << printLogicalPlan(o.after());
+
+        // Physical planning must also succeed on every one of these plans, and its
+        // choices must be costed rather than arbitrary.
+        auto estimator = std::make_shared<StatisticsCostEstimator>(stats);
+        estimator->setRelationNames(
+            CardinalityEstimator::collectRelationNames(o.result.optimizedPlan->root()));
+        PhysicalPlanner planner(*estimator);
+        PhysicalPlanner::Result physical = planner.plan(*o.result.optimizedPlan);
+        ASSERT_NE(physical.plan, nullptr);
+
+        std::function<void(const PhysicalNode&)> checkNode = [&](const PhysicalNode& n) {
+            EXPECT_TRUE(std::isfinite(n.cost.total)) << n.label();
+            EXPECT_GE(n.cost.total, 0.0) << n.label();
+            EXPECT_LE(n.cost.startup, n.cost.total + 1e-6) << n.label();
+            EXPECT_GE(n.cardinality.rows, 1.0) << n.label();
+            for (const auto& c : n.children) {
+                EXPECT_GE(n.cost.total, c->cost.total) << n.label();
+            }
+            if (n.op == PhysicalOperatorType::PhysicalHashJoin) hashChosen++;
+            if (n.op == PhysicalOperatorType::PhysicalNestedLoopJoin) nestedLoopChosen++;
+            for (const auto& c : n.children) checkNode(*c);
+        };
+        checkNode(physical.plan->root());
+        physicalDecisions += static_cast<int>(physical.events.size());
+
+        queries++;
+        rows += static_cast<int>(before.size());
+        if (!before.empty()) nonEmpty++;
+        if (o.result.count(EventOutcome::JoinReordered) > 0) {
+            reordered++;
+            if (!before.empty()) reorderedNonEmpty++;
+        }
+    }
+
+    // Non-vacuity: the real cost model must actually be reordering things, and the
+    // physical planner must be making real decisions in both directions. If only
+    // one join algorithm ever won, this test would prove much less than it looks
+    // like it does.
+    EXPECT_GT(reorderedNonEmpty, static_cast<int>(kQueries) / 50)
+        << "too few reordered, non-empty queries under the real cost model";
+    EXPECT_GT(physicalDecisions, static_cast<int>(kQueries) / 2)
+        << "too few physical operator decisions";
+    EXPECT_GT(hashChosen, 0) << "hash join never selected";
+    EXPECT_GT(nestedLoopChosen, 0) << "nested loop join never selected";
+
+    std::cout << "[ property ] " << queries << " queries under the real cost model, "
+              << rows << " result rows compared, " << nonEmpty << " non-empty, "
+              << reordered << " reordered (" << reorderedNonEmpty << " non-empty), "
+              << physicalDecisions << " physical operator decisions ("
+              << hashChosen << " hash joins, " << nestedLoopChosen
+              << " nested loop joins selected)\n";
 }

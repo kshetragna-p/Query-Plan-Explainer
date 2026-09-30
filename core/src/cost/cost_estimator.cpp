@@ -26,12 +26,17 @@ PlanEstimates CostEstimator::estimateSubtree(const PlanNode& node) const {
                                 estimateSubtree(*node.children[1]));
         }
         case LogicalOperatorType::LogicalSort:
+            return node.children.empty()
+                       ? PlanEstimates{}
+                       : estimateSort(node, estimateSubtree(*node.children[0]));
         case LogicalOperatorType::LogicalLimit:
+            return node.children.empty()
+                       ? PlanEstimates{}
+                       : estimateLimit(node, estimateSubtree(*node.children[0]));
         case LogicalOperatorType::LogicalAggregate:
-            // Not part of a join region; pass the input estimate through rather
-            // than inventing a model for them here. Milestone 6 handles them.
-            return node.children.empty() ? PlanEstimates{}
-                                         : estimateSubtree(*node.children[0]);
+            return node.children.empty()
+                       ? PlanEstimates{}
+                       : estimateAggregate(node, estimateSubtree(*node.children[0]));
     }
     return {};
 }
@@ -86,6 +91,47 @@ PlanEstimates NominalCostEstimator::estimateJoin(const JoinCostInput& join,
     // order that keeps intermediates small wins.
     e.totalCost = left.totalCost.value_or(0.0) + right.totalCost.value_or(0.0) +
                   rows * kCpuPerRow;
+    return e;
+}
+
+
+
+// The three operators Milestone 6 added to the interface. The placeholder keeps
+// its character here too: a flat per-row charge, nominal units, no claim to
+// model sorting or grouping. `NominalCostEstimator` survives Milestone 6 as the
+// *no-statistics* baseline and as the fixed, statistics-independent ranking that
+// Milestone 5's enumeration tests pin themselves to, not because the real
+// estimator is missing.
+
+PlanEstimates NominalCostEstimator::estimateSort(const PlanNode&,
+                                                 const PlanEstimates& input) const {
+    PlanEstimates e = input;
+    if (input.estimatedRows.has_value()) {
+        e.totalCost = input.totalCost.value_or(0.0) + *input.estimatedRows * kCpuPerRow;
+        e.startupCost = e.totalCost;   // blocking
+    }
+    return e;
+}
+
+PlanEstimates NominalCostEstimator::estimateAggregate(const PlanNode& aggregate,
+                                                      const PlanEstimates& input) const {
+    PlanEstimates e;
+    if (!input.estimatedRows.has_value()) return e;
+    e.estimatedRows = aggregate.groupingKeys.empty()
+                          ? 1.0
+                          : std::max(1.0, *input.estimatedRows / kFilterReduction);
+    e.totalCost   = input.totalCost.value_or(0.0) + *input.estimatedRows * kCpuPerRow;
+    e.startupCost = e.totalCost;   // blocking
+    return e;
+}
+
+PlanEstimates NominalCostEstimator::estimateLimit(const PlanNode& limit,
+                                                  const PlanEstimates& input) const {
+    PlanEstimates e = input;
+    if (input.estimatedRows.has_value() && limit.limitCount > 0) {
+        e.estimatedRows =
+            std::min(*input.estimatedRows, static_cast<double>(limit.limitCount));
+    }
     return e;
 }
 

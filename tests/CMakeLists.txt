@@ -23,6 +23,11 @@ add_executable(qpe_tests
     unit/join_enumerator_test.cpp
     unit/join_reordering_test.cpp
     unit/optimizer_test.cpp
+    unit/statistics_test.cpp
+    unit/selectivity_test.cpp
+    unit/cardinality_test.cpp
+    unit/cost_model_test.cpp
+    unit/physical_planner_test.cpp
     unit/pushdown_property_test.cpp
     support/reference_evaluator.cpp
 )

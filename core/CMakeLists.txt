@@ -26,14 +26,24 @@ add_library(qpe_core STATIC
     src/opt/join_graph.cpp
     src/opt/join_graph_extractor.cpp
     src/opt/join_enumerator.cpp
+    src/stats/statistics.cpp
+    src/stats/statistics_json.cpp
     src/cost/cost_estimator.cpp
+    src/cost/selectivity.cpp
+    src/cost/cardinality_estimator.cpp
+    src/cost/cost_model.cpp
+    src/cost/statistics_cost_estimator.cpp
     src/opt/rules/predicate_pushdown.cpp
     src/opt/rules/projection_pruning.cpp
     src/opt/rules/join_reordering.cpp
     src/opt/optimizer.cpp
+    src/physical/physical_node.cpp
+    src/physical/physical_planner.cpp
     src/json/json_writer.cpp
+    src/json/json_parser.cpp
     src/json/serialize_ast.cpp
     src/json/serialize_plan.cpp
     src/json/serialize_optimizer.cpp
+    src/json/serialize_physical.cpp
 )
 target_include_directories(qpe_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)

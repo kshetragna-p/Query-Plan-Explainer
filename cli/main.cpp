@@ -1,10 +1,13 @@
 // qpe — Query Plan Explainer CLI.
 //
-// Milestone 4 scope: SQL -> tokens -> AST -> bound query -> relational algebra
-// -> logical plan -> predicate pushdown. No cost model, PostgreSQL or frontend.
+// Milestone 6 scope: SQL -> tokens -> AST -> bound query -> relational algebra
+// -> logical plan -> rule-based optimization -> join ordering -> statistics ->
+// cardinality and cost estimation -> physical plan. No PostgreSQL or frontend yet.
 
 #include <fstream>
 #include <iostream>
+#include <functional>
+#include <memory>
 #include <sstream>
 #include <string>
 
@@ -19,6 +22,10 @@
 #include "../core/src/plan/planner.hpp"
 #include "../core/src/sql/lexer.hpp"
 #include "../core/src/sql/parser.hpp"
+#include "../core/src/cost/statistics_cost_estimator.hpp"
+#include "../core/src/json/serialize_physical.hpp"
+#include "../core/src/physical/physical_planner.hpp"
+#include "../core/src/stats/statistics_json.hpp"
 
 namespace {
 
@@ -26,11 +33,15 @@ struct Options {
     bool tokens = false, ast = false, algebra = false, plan = false, optimize = false;
     bool json = false, pretty = true, joins = false;
     bool nodeIds = false, schema = false, relations = false;
+    // Milestone 6
+    bool showStats = false, physical = false, breakdown = false, alternatives = false;
+    bool confidence = false, noStats = false;
+    std::string statsFile;
 };
 
 void printUsage() {
     std::cout <<
-        "qpe — Query Plan Explainer (Milestone 5: + join-order optimization)\n"
+        "qpe — Query Plan Explainer (Milestone 6: + cost model and physical planning)\n"
         "\n"
         "Usage:\n"
         "  qpe --sql \"SELECT ...\" [options]\n"
@@ -43,6 +54,8 @@ void printUsage() {
         "  --plan          Logical query plan (default)\n"
         "  --optimize      Original vs optimized plan, with explained events\n"
         "  --joins         Join graph, subset enumeration and candidate plans\n"
+        "  --physical      Physical plan with estimated rows and costs\n"
+        "  --stats         The statistics the estimates are derived from\n"
         "  --json          JSON for the selected stages\n"
         "  --all           Every stage\n"
         "\n"
@@ -50,8 +63,18 @@ void printUsage() {
         "  --ids           Show plan node IDs\n"
         "  --schema        Show each node's output schema\n"
         "  --rels          Show each node's RelationSet\n"
+        "  --breakdown     Per-operator cost breakdown (implies --physical)\n"
+        "  --alternatives  Rejected physical candidates and their costs\n"
+        "  --confidence    Mark each estimate as from-statistics or defaulted\n"
         "  --compact       Non-pretty JSON\n"
-        "  -h, --help      This message\n";
+        "\n"
+        "Statistics:\n"
+        "  --stats-file F  Load statistics from JSON file F instead of the fixture\n"
+        "  --no-stats      Plan with NO statistics at all, to show the defaults\n"
+        "  -h, --help      This message\n"
+        "\n"
+        "Costs are in COST UNITS internal to this model: not milliseconds, not I/O\n"
+        "operations, and not comparable with any other system's cost numbers.\n";
 }
 
 void printDiagnostics(const char* heading, const qpe::Diagnostics& diags,
@@ -60,7 +83,60 @@ void printDiagnostics(const char* heading, const qpe::Diagnostics& diags,
     for (const auto& d : diags) std::cout << d.format(sql) << "\n";
 }
 
+
+/// Build the statistics catalog this run will plan against.
+///
+/// Three sources, in priority order: an explicit `--stats-file`, `--no-stats`
+/// (which is a real mode, not an error — it shows what the model does when it
+/// knows nothing), and otherwise the fixture that matches the sample catalog.
+std::shared_ptr<const qpe::StatisticsCatalog> buildStatistics(const Options& opt,
+                                                              bool& ok) {
+    ok = true;
+    if (opt.noStats) return std::make_shared<qpe::EmptyStatisticsCatalog>();
+
+    if (!opt.statsFile.empty()) {
+        std::ifstream f(opt.statsFile);
+        if (!f) {
+            std::cerr << "Cannot open statistics file: " << opt.statsFile << "\n";
+            ok = false;
+            return nullptr;
+        }
+        std::ostringstream ss;
+        ss << f.rdbuf();
+        const std::string text = ss.str();
+        auto parsed = qpe::parseStatisticsJson(text);
+        if (!parsed.ok()) {
+            std::cout << "=== STATISTICS ERRORS ===\n";
+            for (const auto& d : parsed.errors()) {
+                // A validation error has no location in the file, so a caret would
+                // point at nothing; a JSON syntax error does have one.
+                std::cout << (d.location.length > 0 ? d.format(text) : d.message) << "\n";
+                if (!d.hint.empty()) std::cout << "  hint: " << d.hint << "\n";
+            }
+            ok = false;
+            return nullptr;
+        }
+        return std::make_shared<qpe::InMemoryStatisticsCatalog>(parsed.release(),
+                                                               opt.statsFile);
+    }
+
+    return std::make_shared<qpe::InMemoryStatisticsCatalog>(
+        qpe::InMemoryStatisticsCatalog::sampleStatistics());
+}
+
 int run(const std::string& sql, const Options& opt) {
+    // --- statistics (needed before any costing, and printable on its own) ---
+    bool statsOk = false;
+    std::shared_ptr<const qpe::StatisticsCatalog> statistics = buildStatistics(opt, statsOk);
+    if (!statsOk) return 2;
+
+    if (opt.showStats) {
+        std::cout << "=== STATISTICS ===\n"
+                  << qpe::renderStatistics(*statistics,
+                                           {"users", "orders", "products", "accounts"})
+                  << "\n";
+    }
+
     // --- lex ---
     qpe::Lexer lexer(sql);
     const std::vector<qpe::Token> tokens = lexer.tokenize();
@@ -127,7 +203,14 @@ int run(const std::string& sql, const Options& opt) {
         po.showSchema    = opt.schema;
         po.showRelations = opt.relations;
 
-        qpe::Optimizer optimizer = qpe::Optimizer::withDefaultRules();
+        // The real cost model drives join ordering. This is the Milestone 5 seam
+        // being filled: `JoinReordering` is unchanged, it simply receives an
+        // estimator whose numbers now mean something.
+        auto estimator = std::make_shared<qpe::StatisticsCostEstimator>(statistics);
+        estimator->setRelationNames(
+            qpe::CardinalityEstimator::collectRelationNames(plan->root()));
+
+        qpe::Optimizer optimizer = qpe::Optimizer::withDefaultRules(estimator);
         optimizer.setCollectTrace(opt.joins);
         const qpe::OptimizationResult result = optimizer.optimize(*plan);
 
@@ -139,10 +222,12 @@ int run(const std::string& sql, const Options& opt) {
             for (const auto& line : result.trace) std::cout << line << "\n";
             std::cout << "\nCost estimator: " << result.costEstimatorName << "\n"
                       << (result.costEstimatesAreReal
-                              ? "Costs are real estimates.\n"
+                              ? "Costs above are estimates in COST UNITS, derived from the "
+                                "statistics shown by --stats via the documented formulas.\n"
+                                "They are not milliseconds and not comparable with any other "
+                                "system's cost numbers.\n"
                               : "NOTE: costs above are NOMINAL PLACEHOLDER UNITS, not "
-                                "cardinalities or costs. The real cost model arrives in "
-                                "Milestone 6.\n")
+                                "cardinalities or costs.\n")
                       << "\n";
         }
 
@@ -182,6 +267,76 @@ int run(const std::string& sql, const Options& opt) {
         }
     }
 
+
+    if (opt.physical && plan) {
+        // Physical planning consumes the OPTIMIZED logical plan: the rewrites and
+        // the join order are already settled, and the only question left is which
+        // algorithm implements each operator.
+        auto estimator = std::make_shared<qpe::StatisticsCostEstimator>(statistics);
+        estimator->setRelationNames(
+            qpe::CardinalityEstimator::collectRelationNames(plan->root()));
+
+        qpe::Optimizer optimizer = qpe::Optimizer::withDefaultRules(estimator);
+        const qpe::OptimizationResult logical = optimizer.optimize(*plan);
+
+        qpe::PhysicalPlanner planner2(*estimator);
+        qpe::PhysicalPlanner::Result physical = planner2.plan(*logical.optimizedPlan);
+
+        qpe::PhysicalPrintOptions ppo;
+        ppo.showIds        = opt.nodeIds;
+        ppo.showSchema     = opt.schema;
+        ppo.showBreakdown  = opt.breakdown;
+        ppo.showRejected   = opt.alternatives;
+        ppo.showConfidence = opt.confidence;
+
+        std::cout << "=== PHYSICAL PLAN ===\n"
+                  << qpe::renderPhysicalPlan(physical.plan->root(), ppo) << "\n";
+        std::cout << "Total estimated cost: "
+                  << physical.plan->root().cost.total << " cost units"
+                  << "  (estimated " << physical.plan->root().cardinality.rows << " rows)\n";
+        std::cout << "Statistics source: " << statistics->name() << "\n";
+        if (physical.anyDefaultedEstimate) {
+            std::cout << "NOTE: at least one estimate in this plan rests on a documented "
+                         "default rather than\n      supplied statistics. Run with "
+                         "--confidence to see which.\n";
+        }
+        std::cout << "Cost units are internal to this model: not milliseconds, not I/O "
+                     "operations, and\nnot comparable with any other system's cost numbers. "
+                     "No query was executed.\n\n";
+
+        if (!physical.events.empty()) {
+            std::cout << "=== PHYSICAL OPERATOR SELECTION ===\n";
+            for (const auto& e : physical.events) {
+                std::cout << "\n" << e.sequence << ". Rule:     " << e.ruleName << "  ["
+                          << qpe::toString(e.outcome) << "]\n";
+                if (!e.predicate.empty()) {
+                    std::cout << "   Condition: " << e.predicate << "\n";
+                }
+                std::cout << "   Before:    " << e.before << "\n"
+                          << "   After:     " << e.after << "\n"
+                          << "   Reason:    " << e.reason << "\n";
+            }
+            std::cout << "\n";
+        }
+
+        if (opt.breakdown) {
+            std::cout << "=== COST BREAKDOWN, NODE BY NODE ===\n";
+            std::function<void(const qpe::PhysicalNode&)> walk =
+                [&](const qpe::PhysicalNode& n) {
+                    for (const auto& c : n.children) walk(*c);
+                    std::cout << "\n" << qpe::renderCostBreakdown(n);
+                };
+            walk(physical.plan->root());
+            std::cout << "\n";
+        }
+
+        if (opt.json) {
+            std::cout << "=== PHYSICAL PLAN (JSON) ===\n"
+                      << qpe::physicalPlanResultToJson(physical, *statistics, opt.pretty)
+                      << "\n\n";
+        }
+    }
+
     if (opt.plan && plan) {
         qpe::PlanPrintOptions po;
         po.showNodeIds   = opt.nodeIds;
@@ -218,8 +373,20 @@ int main(int argc, char** argv) {
         else if (arg == "--plan")    { opt.plan = true;    explicitStage = true; }
         else if (arg == "--optimize"){ opt.optimize = true; explicitStage = true; }
         else if (arg == "--joins")   { opt.joins = true; opt.optimize = true; explicitStage = true; }
+        else if (arg == "--physical"){ opt.physical = true; explicitStage = true; }
+        else if (arg == "--stats")   { opt.showStats = true; explicitStage = true; }
+        else if (arg == "--breakdown") {
+            opt.breakdown = true; opt.physical = true; explicitStage = true;
+        }
+        else if (arg == "--alternatives") {
+            opt.alternatives = true; opt.physical = true; explicitStage = true;
+        }
+        else if (arg == "--confidence") { opt.confidence = true; }
+        else if (arg == "--no-stats")   { opt.noStats = true; }
+        else if (arg == "--stats-file" && i + 1 < argc) { opt.statsFile = argv[++i]; }
         else if (arg == "--all") {
             opt.tokens = opt.ast = opt.algebra = opt.optimize = opt.json = true;
+            opt.showStats = opt.physical = true;
             explicitStage = true;
         }
         else if (arg == "--json")    { opt.json = true; }
