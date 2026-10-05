@@ -45,5 +45,33 @@ add_library(qpe_core STATIC
     src/json/serialize_plan.cpp
     src/json/serialize_optimizer.cpp
     src/json/serialize_physical.cpp
+    src/db/database.cpp
+    src/db/sql_policy.cpp
+    src/db/fake_adapter.cpp
+    src/db/postgres_plan.cpp
+    src/db/postgres_adapter.cpp
+    src/db/postgres_statistics.cpp
+    src/db/postgres_catalog.cpp
+    src/compare/plan_comparison.cpp
+    src/api/analyze.cpp
 )
 target_include_directories(qpe_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
+# ---------------------------------------------------------------- PostgreSQL --
+#
+# libpq is OPTIONAL. Without it the engine still builds and every test that does
+# not need a live server still runs; `postgres_adapter.cpp` compiles to a stub that
+# reports why. Making PostgreSQL a hard dependency would mean nobody could work on
+# the parser without installing a database.
+#
+# Only postgres_adapter.cpp and postgres_statistics.cpp ever see libpq's headers.
+find_package(PostgreSQL QUIET)
+if(PostgreSQL_FOUND)
+  target_compile_definitions(qpe_core PUBLIC QPE_WITH_POSTGRES)
+  target_include_directories(qpe_core PRIVATE ${PostgreSQL_INCLUDE_DIRS})
+  target_link_libraries(qpe_core PUBLIC ${PostgreSQL_LIBRARIES})
+  message(STATUS "qpe: PostgreSQL support ENABLED (${PostgreSQL_INCLUDE_DIRS})")
+else()
+  message(STATUS "qpe: PostgreSQL support DISABLED (libpq not found); "
+                 "the engine builds and the adapter reports it is unavailable")
+endif()

@@ -64,6 +64,13 @@ void serializeOptimizationResult(JsonWriter& w, const OptimizationResult& r) {
     w.field("joinsReordered", static_cast<int64_t>(r.count(EventOutcome::JoinReordered)));
     w.field("blocked",        static_cast<int64_t>(r.count(EventOutcome::Blocked)));
     w.field("fellBack",       r.fellBack);
+    // The reasons, not just the fact. `fellBack: true` with no explanation tells a
+    // consumer something is wrong but not what, and this is the one field that only
+    // ever appears when the optimizer has a bug — so it is the field most worth having.
+    w.key("validationErrors");
+    w.beginArray();
+    for (const auto& e : r.validationErrors) w.value(e);
+    w.endArray();
     w.field("costEstimator",  r.costEstimatorName);
     // Explicit, so a consumer can never present placeholder units as real costs.
     w.field("costEstimatesAreReal", r.costEstimatesAreReal);

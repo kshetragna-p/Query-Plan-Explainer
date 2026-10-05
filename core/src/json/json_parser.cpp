@@ -60,7 +60,23 @@ public:
     }
 
 private:
-    static constexpr int kMaxDepth = 64;
+    /// Nesting depth cap.
+    ///
+    /// The cap exists because this parser reads files the user supplies (a statistics
+    /// document) and output a server sends (EXPLAIN's JSON), and unbounded recursion on
+    /// attacker-shaped input is how a recursive-descent parser overflows its stack.
+    ///
+    /// 256 rather than a tighter figure, because the engine's OWN output can nest deeply:
+    /// a `WHERE` clause with 200 conjuncts serializes as a 200-level `left`/`right` chain,
+    /// and at 64 the engine produced JSON its own parser then refused to read. That
+    /// asymmetry was invisible until a test round-tripped a deeply nested query, and it
+    /// matters because anything that re-reads our output — a test, a cache, a server
+    /// forwarding a response — would hit it.
+    ///
+    /// The cost of 256 is bounded: each level is three or four small frames, so the worst
+    /// case is a few hundred kilobytes of stack, well inside both the native default and
+    /// the 5 MiB the WebAssembly module is linked with.
+    static constexpr int kMaxDepth = 256;
 
     const std::string& src_;
     size_t pos_    = 0;

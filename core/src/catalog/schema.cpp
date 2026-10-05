@@ -97,6 +97,28 @@ Catalog Catalog::sampleCatalog() {
             {"id",    DataType::Integer, false},
             {"name",  DataType::String,  false},
             {"price", DataType::Float,   false},
+            // Appended in Milestone 7, to match db/schema.sql. APPENDED rather than
+            // inserted, so every existing column index stays valid — several hundred
+            // tests refer to columns by index.
+            {"category", DataType::String, false},
+        }});
+    // Added in Milestone 7 so this fixture covers the same tables as db/schema.sql.
+    //
+    // Why it matters: the offline `qpe` tool binds against this catalog, while `qpe-pg`
+    // reads the real schema from information_schema. Where the two disagree, a query
+    // plans in one tool and fails to bind in the other — which is confusing for a
+    // developer and makes the worked example awkward to demonstrate. They now agree on
+    // every table the SQL schema defines.
+    //
+    // `accounts` below has no counterpart in db/schema.sql: it predates it and exists for
+    // the ambiguity tests, so it is kept rather than removed.
+    c.addTable(TableDefinition{
+        "order_items",
+        {
+            {"order_id",   DataType::Integer, false},
+            {"product_id", DataType::Integer, false},
+            {"quantity",   DataType::Integer, false},
+            {"unit_price", DataType::Float,   false},
         }});
     // A table sharing the column name `id` with the others, so ambiguity tests
     // have something realistic to work with.

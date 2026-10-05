@@ -1,0 +1,20 @@
+{
+  "name": "@qpe/query-engine",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "description": "TypeScript wrapper around the Query Plan Explainer WebAssembly engine",
+  "exports": {
+    ".": "./src/queryEngine.ts",
+    "./contract": "./src/contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "smoke": "node smoke-test.mjs",
+    "test": "npm run typecheck && npm run smoke"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}

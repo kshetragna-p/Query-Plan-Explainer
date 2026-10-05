@@ -1,0 +1,90 @@
+# PostgreSQL for local development.
+#
+# ### Credentials
+#
+# There are NO credentials in this file. Every value comes from the environment, and
+# `${VAR:?message}` makes Compose refuse to start if one is missing rather than
+# silently substituting an empty string — which for a password means "trust
+# authentication", i.e. no password at all.
+#
+# Copy `.env.example` to `.env` and fill it in. `.env` is in `.gitignore`.
+#
+# The one exception to "no defaults" is POSTGRES_DB and POSTGRES_USER, which are
+# names rather than secrets and default to `qpe`.
+#
+#   cp .env.example .env
+#   # edit .env
+#   docker compose up -d
+#   make db-load
+#
+# ### Why the port is configurable
+#
+# 5432 is very often already taken by a system PostgreSQL. Binding to
+# ${PGPORT:-5432} on the host lets a developer move it without editing this file,
+# and the container always listens on 5432 internally.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: qpe-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-qpe}
+      POSTGRES_USER: ${POSTGRES_USER:-qpe}
+      # No default. Compose fails with this message if it is unset.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+      # scram-sha-256 rather than md5: md5 is deprecated and PostgreSQL 14+ defaults
+      # away from it.
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+      # Deterministic collation, so ORDER BY on text is reproducible across machines —
+      # which matters when the whole point is comparing plans between runs.
+      LANG: C.UTF-8
+      POSTGRES_INITDB_WALDIR: ""
+
+    ports:
+      # Host port configurable; container port fixed.
+      - "${PGPORT:-5432}:5432"
+
+    volumes:
+      - qpe-pgdata:/var/lib/postgresql/data
+      # Mounted read-only: the container may read the schema and seed scripts, and
+      # cannot modify the repository copies.
+      - ./db:/opt/qpe/db:ro
+
+    # A real health check, so `docker compose up --wait` and the Makefile can tell
+    # when the server is genuinely ready. Without it, a seed script racing container
+    # startup fails intermittently, which is the worst kind of failure.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-qpe} -d ${POSTGRES_DB:-qpe}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+    # Modest but explicit. A query-analysis tool benefits from a realistic amount of
+    # shared_buffers and work_mem, because both change which plans PostgreSQL picks —
+    # and a comparison against a server with 128kB of work_mem would be comparing
+    # against an artefact of the configuration.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - max_parallel_workers_per_gather=0   # see below
+      - -c
+      - track_io_timing=on
+
+    # `max_parallel_workers_per_gather=0` is deliberate and worth explaining.
+    # Our engine has no parallel operators at all, so with parallelism enabled
+    # PostgreSQL's plans sprout `Gather` and `Parallel Seq Scan` nodes that we have no
+    # counterpart for, and the plan comparison becomes a comparison of two different
+    # execution models rather than of two join orderings. Turning it off makes the
+    # comparison meaningful. Turn it back on to see what we are NOT modelling — that
+    # is a genuinely interesting exercise, just a different one.
+
+volumes:
+  qpe-pgdata:
+    name: qpe-pgdata

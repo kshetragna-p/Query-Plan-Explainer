@@ -28,10 +28,15 @@ add_executable(qpe_tests
     unit/cardinality_test.cpp
     unit/cost_model_test.cpp
     unit/physical_planner_test.cpp
+    unit/sql_policy_test.cpp
+    unit/database_test.cpp
+    unit/comparison_test.cpp
+    unit/wasm_api_test.cpp
+    unit/postgres_live_test.cpp
     unit/pushdown_property_test.cpp
     support/reference_evaluator.cpp
 )
-target_link_libraries(qpe_tests PRIVATE qpe_core GTest::gtest_main)
+target_link_libraries(qpe_tests PRIVATE qpe_core qpe_wasm_api GTest::gtest_main)
 target_include_directories(qpe_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 include(GoogleTest)

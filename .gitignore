@@ -1,6 +1,24 @@
+# Build outputs
 build/
 build-*/
-*.o
-*.a
+wasm/dist/
+
+# Credentials. NEVER commit .env — see SECURITY.md.
+.env
+.env.local
+*.pem
+*.key
+
+# Node. node_modules is generated; package-lock.json is NOT ignored — the lockfile
+# is what makes `npm ci` reproduce the exact toolchain that was verified.
+node_modules/
+ts/node_modules/
+
+# Editor and OS noise
+.vscode/
+.idea/
+*.swp
 .DS_Store
-compile_commands.json
+
+# Local PostgreSQL cluster, if someone points it inside the repo
+pgdata/
