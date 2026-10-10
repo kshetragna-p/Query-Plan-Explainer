@@ -67,10 +67,10 @@ help:
 	@echo "  make demo-safety        Show the read-only gate refusing destructive SQL"
 	@echo
 	@echo "Verification"
-	@echo "  make verify             Everything that can run without a database"
+	@echo "  make verify             C++ and secrets only — works on a fresh clone"
 	@echo "  make verify-all         Everything, including the live-database checks"
 	@echo "  make check-secrets      Prove no credentials are in the repo or frontend"
-	@echo "  make audit              Cross-stage invariant audit against the real module"
+	@echo "  make audit              Cross-stage invariant audit (needs make wasm first)"
 	@echo
 	@echo "Benchmarks"
 	@echo "  make bench              Planning-time and estimated-cost measurements"
@@ -261,10 +261,14 @@ bench-report: bench
 
 # ----------------------------------------------------------- verification ----
 
-verify: build test-unit check-secrets audit
+# `verify` must be runnable on a fresh clone with nothing but a C++ compiler and CMake,
+# which is why `audit` is NOT here: it needs wasm/dist/qpe.wasm, and that needs the
+# wasi-sdk toolchain. It is in `verify-all`, which already requires the module through
+# `ts-test`. Adding it here made `make verify` fail on a clean checkout.
+verify: build test-unit check-secrets
 	@echo
-	@echo "Verified everything that needs no database."
-	@echo "For the rest: make pg-start pg-load && make verify-all"
+	@echo "Verified everything that needs no database or WebAssembly toolchain."
+	@echo "For the rest: make wasm && make pg-start pg-load && make verify-all"
 
 verify-all: build test check-secrets ts-test audit server-test ui-test
 	@echo
