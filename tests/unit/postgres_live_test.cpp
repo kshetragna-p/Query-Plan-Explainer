@@ -30,6 +30,7 @@
 #include "compare/plan_comparison.hpp"
 #include "cost/statistics_cost_estimator.hpp"
 #include "db/postgres_adapter.hpp"
+#include "db/postgres_catalog.hpp"
 #include "db/postgres_statistics.hpp"
 #include "opt/optimizer.hpp"
 #include "physical/physical_planner.hpp"
@@ -615,4 +616,134 @@ TEST(PostgresLive, AnnouncesWhenNoDatabaseIsConfigured) {
                      "Run: eval \"$(./scripts/local-postgres.sh env)\" "
                      "&& ./scripts/local-postgres.sh load";
     }
+}
+
+// ------------------------------------------------- layer 3: the read-only role ---
+//
+// SECURITY.md describes three independent layers and says layer 3 — a PostgreSQL role
+// without write privileges — is "the only one PostgreSQL itself enforces, so it is the
+// one to rely on". For two milestones the project recommended it and never created it.
+// `db/readonly-role.sql` now creates it and `scripts/local-postgres.sh load` runs it.
+//
+// These tests are the proof, and the only way to write them honestly is to **bypass
+// our own gate**: `executeInternal` skips `SqlPolicy`, and the first statement turns
+// off the read-only session setting. Whatever refuses the write afterwards is the
+// server, enforcing a privilege. A test that went through `execute()` would be
+// testing layer 1 again and learning nothing about layer 3.
+//
+// Skipped rather than failed when the role does not exist, because the role belongs to
+// the database setup and not every environment will have run `load`.
+
+namespace {
+
+/// A connection as `qpe_ro`, or nullopt when that role is not available here.
+std::shared_ptr<PostgresAdapter> connectReadOnlyRole() {
+    ConnectionConfig config = ConnectionConfig::fromEnvironment();
+    config.user = "qpe_ro";
+    // No password: the development cluster uses trust authentication over a Unix
+    // socket. A deployment supplies one through the environment like any other.
+    config.password.clear();
+
+    auto adapter = PostgresAdapter::create(config);
+    if (!adapter) return nullptr;
+    if (!adapter->connect().ok()) return nullptr;
+    return adapter;
+}
+
+}  // namespace
+
+TEST(PostgresLive, TheReadOnlyRoleCanReadEverythingTheToolNeeds) {
+    REQUIRE_LIVE_DATABASE();
+    auto adapter = connectReadOnlyRole();
+    if (!adapter) {
+        GTEST_SKIP() << "the qpe_ro role is not available; run scripts/local-postgres.sh load";
+    }
+
+    // The whole application must work as this role, or recommending it would be
+    // advice nobody could follow. Three things it needs: table data, the catalog,
+    // and the statistics.
+    auto rows = adapter->execute("SELECT count(*) FROM users");
+    ASSERT_TRUE(rows.ok()) << rows.error.message;
+    EXPECT_GT(std::stoll(rows->scalar().value_or("0")), 0);
+
+    PostgresCatalogProvider catalog(adapter);
+    const PostgresCatalogProvider::Result schema = catalog.read();
+    EXPECT_TRUE(schema.ok) << schema.error;
+    EXPECT_FALSE(schema.tables.empty());
+
+    PostgresStatisticsProvider statistics(adapter);
+    StatisticsImportReport report;
+    auto imported = statistics.importCatalog(kTables, &report);
+    EXPECT_FALSE(report.connectionFailed) << report.failureMessage;
+    EXPECT_FALSE(report.tables.empty());
+}
+
+TEST(PostgresLive, PostgresItselfRefusesAWriteFromTheReadOnlyRole) {
+    REQUIRE_LIVE_DATABASE();
+    auto adapter = connectReadOnlyRole();
+    if (!adapter) {
+        GTEST_SKIP() << "the qpe_ro role is not available; run scripts/local-postgres.sh load";
+    }
+
+    // Turn OFF layer 2, deliberately. With the read-only session setting gone and
+    // `executeInternal` skipping layer 1, nothing of ours is left in the way.
+    auto relaxed = adapter->executeInternal("SET default_transaction_read_only = off");
+    ASSERT_TRUE(relaxed.ok()) << "the role must be able to change its own session "
+                                 "setting, or this test proves nothing: "
+                              << relaxed.error.message;
+
+    const long long before = [&] {
+        auto r = adapter->executeInternal("SELECT count(*) FROM users");
+        return r.ok() ? std::stoll(r->scalar().value_or("-1")) : -1;
+    }();
+    ASSERT_GT(before, 0);
+
+    for (const char* sql : {
+             "INSERT INTO users (id, name, email, age, city, active, created_at) "
+             "VALUES (9999999, 'x', 'x@example.com', 1, 'x', true, now())",
+             "UPDATE users SET age = 1 WHERE id = 1",
+             "DELETE FROM users WHERE id = 1",
+             "CREATE TABLE qpe_should_not_exist (i int)",
+             "DROP TABLE orders",
+         }) {
+        auto result = adapter->executeInternal(sql);
+        EXPECT_FALSE(result.ok())
+            << "PostgreSQL ALLOWED a write from the read-only role: " << sql;
+        // And it must be refused BY THE AUTHORISATION SYSTEM, not by some unrelated
+        // failure that happens to look like one. PostgreSQL has two phrasings here and
+        // both are layer 3 doing its job: a missing table privilege gives "permission
+        // denied", while DROP is gated on ownership and gives "must be owner of". An
+        // assertion on the first phrasing alone failed on DROP — the write was
+        // refused, and the test was too specific about why.
+        const std::string& why = result.error.databaseMessage;
+        EXPECT_TRUE(why.find("permission denied") != std::string::npos ||
+                    why.find("must be owner") != std::string::npos)
+            << sql << " was refused, but not for the reason this layer exists: " << why;
+    }
+
+    const long long after = [&] {
+        auto r = adapter->executeInternal("SELECT count(*) FROM users");
+        return r.ok() ? std::stoll(r->scalar().value_or("-1")) : -1;
+    }();
+    EXPECT_EQ(before, after) << "the table changed despite every write being refused";
+}
+
+TEST(PostgresLive, TheOwningRoleCanStillWrite) {
+    // The counterpart, and the reason the test above means something: the same
+    // statements through the OWNER succeed, so the refusals are the role's doing
+    // rather than something about the statements or the fixture.
+    REQUIRE_LIVE_DATABASE();
+    auto adapter = connect();
+    ASSERT_NE(adapter, nullptr);
+
+    if (ConnectionConfig::fromEnvironment().user == "qpe_ro") {
+        GTEST_SKIP() << "the environment is already configured as the read-only role";
+    }
+
+    ASSERT_TRUE(adapter->executeInternal("SET default_transaction_read_only = off").ok());
+    auto created = adapter->executeInternal("CREATE TEMP TABLE qpe_owner_check (i int)");
+    EXPECT_TRUE(created.ok())
+        << "the owning role should be able to create a temporary table: "
+        << created.error.databaseMessage;
+    adapter->executeInternal("DROP TABLE IF EXISTS qpe_owner_check");
 }

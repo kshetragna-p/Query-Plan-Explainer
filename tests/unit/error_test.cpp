@@ -196,3 +196,84 @@ TEST(ParseError, CaretAlignsUnderOffendingToken) {
     // 2-space gutter + (column-1) spaces => caret at index 2 + 7 = 9 within the line
     EXPECT_EQ(caretPos - lineStart - 1, 9u);
 }
+
+// ------------------------------------- pathological input (Milestone 9 findings) ---
+//
+// Two defects found by probing malformed and oversized input rather than by review.
+// Both matter more in the browser than at a terminal: the parser runs there as
+// WebAssembly, where a stack overflow is a trap that kills the module and costs the
+// user their query, and a hundred-kilobyte error message is a hundred kilobytes of
+// JSON for the interface to render.
+
+TEST(ParseError, DeeplyNestedParenthesesAreAnErrorRatherThanACrash) {
+    // 50,000 nested parentheses SEGFAULTED the parser before Milestone 9: the
+    // expression grammar recursed once per level with nothing bounding it, so the
+    // depth was limited only by the C stack. The risk was noted in Milestone 5 and
+    // left unaddressed; this is the regression test for the fix.
+    const size_t depth = 50000;
+    std::string  sql   = "SELECT name FROM users WHERE ";
+    sql.append(depth, '(');
+    sql += "age > 1";
+    sql.append(depth, ')');
+
+    auto r = parse(sql);
+    ASSERT_FALSE(r.ok()) << "this must fail, but as an error rather than a signal";
+    ASSERT_FALSE(r.errors.empty());
+    EXPECT_TRUE(contains(r.errors[0].message, "too deep"));
+    // And it says what to do about it, like every other diagnostic here.
+    EXPECT_FALSE(r.errors[0].hint.empty());
+}
+
+TEST(ParseError, NestingJustBelowTheLimitStillParses) {
+    // The guard must not be so eager that it rejects legitimate input. 200 levels is
+    // far beyond any hand-written query and comfortably under the 256 limit.
+    std::string sql = "SELECT name FROM users WHERE ";
+    sql.append(200, '(');
+    sql += "age > 1";
+    sql.append(200, ')');
+
+    auto r = parse(sql);
+    EXPECT_TRUE(r.ok()) << (r.errors.empty() ? "" : r.errors[0].message);
+}
+
+TEST(ParseError, ALongConjunctionIsNotTreatedAsDeepNesting) {
+    // `a AND b AND c AND ...` is 200 conjuncts, and the Pratt loop absorbs them
+    // iteratively rather than recursively — so this must parse. A depth guard placed
+    // in the wrong function would reject it, which would be a real regression: a
+    // generated WHERE clause looks exactly like this.
+    std::string sql = "SELECT name FROM users WHERE age > 0";
+    for (int i = 1; i < 200; ++i) sql += " AND age > " + std::to_string(i);
+
+    auto r = parse(sql);
+    EXPECT_TRUE(r.ok()) << (r.errors.empty() ? "" : r.errors[0].message);
+}
+
+TEST(ParseError, AVeryLongSourceLineIsCroppedAroundTheCaret) {
+    // The caret line is only useful if a human can see the caret. Before this, an
+    // error on a 100,000-character line printed all 100,000 characters — burying the
+    // message and, in the browser, shipping every byte through the JSON boundary.
+    std::string sql = "SELECT name FROM users WHERE city = '";
+    sql.append(5000, 'x');
+    sql += "' AND";  // trailing AND: an error at the very end of a very long line
+
+    auto r = parse(sql);
+    ASSERT_FALSE(r.ok());
+    ASSERT_FALSE(r.errors.empty());
+
+    const std::string rendered = r.errors[0].format(sql);
+    EXPECT_LT(rendered.size(), 1000u)
+        << "a diagnostic for a 5,000-character line should not be kilobytes long";
+    EXPECT_TRUE(contains(rendered, "...")) << "the crop should be marked, not silent";
+    EXPECT_TRUE(contains(rendered, "^"));
+}
+
+TEST(ParseError, AShortLineIsNotCropped) {
+    // The crop must not fire on ordinary input: the whole line is the context, and
+    // the existing caret-alignment test above depends on it staying that way.
+    const std::string sql = "SELECT FROM users";
+    auto              r   = parse(sql);
+    ASSERT_FALSE(r.ok());
+    const std::string rendered = r.errors[0].format(sql);
+    EXPECT_TRUE(contains(rendered, "SELECT FROM users"));
+    EXPECT_FALSE(contains(rendered, "..."));
+}

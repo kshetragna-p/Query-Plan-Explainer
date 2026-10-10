@@ -671,3 +671,102 @@ TEST(PhysicalPlanner, NestedLoopTriesBothOrientationsNotJustLeftOuter) {
         << "the smaller (right) input must drive the loop; left="
         << nl->children[0]->cardinality.rows << " right=" << nl->children[1]->cardinality.rows;
 }
+
+// ------------------------------------------------- plan-level cost invariants ---
+//
+// These are properties of a whole plan rather than of one operator, which is why they
+// live here and not in cost_model_test.cpp. The Milestone 9 cross-stage audit found
+// the first of them by asserting plain monotonicity and flagging two queries; the
+// model was right and the assertion was wrong, and the fix was to state the property
+// precisely rather than to relax it.
+
+namespace {
+
+/// Visit every node of a physical plan.
+void forEachNode(const PhysicalNode& n, const std::function<void(const PhysicalNode&)>& f) {
+    f(n);
+    for (const auto& c : n.children) forEachNode(*c, f);
+}
+
+}  // namespace
+
+TEST(PhysicalPlanner, CostIsMonotonicUpTheTreeExceptThroughALimit) {
+    // A parent does the child's work and then its own, so it cannot cost less —
+    // unless it can stop the child early, which only LIMIT can do.
+    for (const char* sql : {
+             "SELECT name FROM users WHERE age > 30",
+             "SELECT u.name, o.amount FROM users u JOIN orders o ON u.id = o.user_id "
+             "WHERE u.age > 25",
+             "SELECT u.city, COUNT(*) FROM users u GROUP BY u.city",
+             "SELECT name FROM users ORDER BY age",
+         }) {
+        const Planned p = planSql(sql);
+        ASSERT_TRUE(p.ok()) << sql;
+
+        forEachNode(p.root(), [&](const PhysicalNode& node) {
+            for (const auto& child : node.children) {
+                EXPECT_GE(node.cost.total, child->cost.total - 1e-9)
+                    << sql << ": " << toString(node.op) << " costs less than "
+                    << toString(child->op);
+            }
+        });
+    }
+}
+
+TEST(PhysicalPlanner, ALimitCostsBetweenItsChildsStartupAndItsChildsTotal) {
+    // The interval, stated exactly. The child's startup is unavoidable — a sort has
+    // to finish sorting before the first row exists — and running the child to
+    // completion is the most a limit could ever cost.
+    const Planned p = planSql("SELECT name, age FROM users ORDER BY age DESC LIMIT 10");
+    ASSERT_TRUE(p.ok());
+
+    const PhysicalNode* limit = find(p.root(), PhysicalOperatorType::PhysicalLimit);
+    ASSERT_NE(limit, nullptr);
+    ASSERT_EQ(limit->children.size(), 1u);
+    const PhysicalNode& child = *limit->children[0];
+
+    EXPECT_GE(limit->cost.total, child.cost.startup - 1e-9)
+        << "a limit cannot avoid the work its child must do before emitting a row";
+    EXPECT_LE(limit->cost.total, child.cost.total + 1e-9)
+        << "a limit cannot cost more than running its child to completion";
+}
+
+TEST(PhysicalPlanner, OnlyALimitReportsANegativeOwnCost) {
+    // `operatorOnlyCost` is cumulative minus the children's, so a LIMIT that stops
+    // its child early reports a negative number — and that number is informative: it
+    // is the work avoided. Any OTHER operator going negative would mean the cost
+    // model had lost track of a child's contribution, which is the bug this pins.
+    for (const char* sql : {
+             "SELECT name FROM users",
+             "SELECT name FROM users WHERE age > 30",
+             "SELECT u.name, o.amount FROM users u JOIN orders o ON u.id = o.user_id",
+             "SELECT u.city, COUNT(*) FROM users u JOIN orders o ON u.id = o.user_id "
+             "GROUP BY u.city ORDER BY u.city LIMIT 5",
+         }) {
+        const Planned p = planSql(sql);
+        ASSERT_TRUE(p.ok()) << sql;
+
+        forEachNode(p.root(), [&](const PhysicalNode& node) {
+            if (node.op == PhysicalOperatorType::PhysicalLimit) return;
+            EXPECT_GE(node.operatorOnlyCost(), -1e-6)
+                << sql << ": " << toString(node.op) << " has a negative own cost";
+        });
+    }
+}
+
+TEST(PhysicalPlanner, StartupNeverExceedsTotalAnywhereInAPlan) {
+    for (const char* sql : {
+             "SELECT u.city, COUNT(*) FROM users u JOIN orders o ON u.id = o.user_id "
+             "WHERE o.amount > 10 GROUP BY u.city ORDER BY u.city LIMIT 5",
+             "SELECT a.name FROM users a JOIN users b ON a.id = b.id",
+         }) {
+        const Planned p = planSql(sql);
+        ASSERT_TRUE(p.ok()) << sql;
+        forEachNode(p.root(), [&](const PhysicalNode& node) {
+            EXPECT_LE(node.cost.startup, node.cost.total + 1e-9)
+                << sql << ": " << toString(node.op);
+            EXPECT_GE(node.cardinality.rows, 1.0 - 1e-9)
+                << sql << ": " << toString(node.op) << " estimates fewer than one row";
+        });
+    }
+}

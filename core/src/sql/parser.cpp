@@ -409,6 +409,18 @@ bool Parser::parseLimitClause(SelectStatement& stmt) {
 // ------------------------------------------------------------- expressions ---
 
 ExprPtr Parser::parseExpression(int minBindingPower) {
+    // The one place expression recursion can be bounded: every nested expression,
+    // parenthesised or not, arrives here. See `depth_` in the header for why an
+    // unbounded version segfaulted rather than erroring.
+    if (depth_ >= kMaxExpressionDepth) {
+        error("Expression nesting is too deep.", peek(), "",
+              "This parser allows expressions nested up to " +
+                  std::to_string(kMaxExpressionDepth) +
+                  " levels. Simplify the expression, or remove redundant parentheses.");
+        return nullptr;
+    }
+    const DepthGuard guard(depth_);
+
     ExprPtr lhs = parsePrefix();
     if (!lhs) return nullptr;
 

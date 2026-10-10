@@ -384,3 +384,44 @@ describe('JsonTree', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 });
+
+// ------------------------------------------------------- the negative-cost case --
+//
+// A LIMIT stops its child early, so its own cost — cumulative minus the children's —
+// is negative. The Milestone 9 audit surfaced this as a plan-level fact; these pin
+// the UI's half of it, because "THIS OPERATOR ALONE: −249.97" reads as a bug and
+// "Work this operator avoids: 249.97" reads as what it is.
+
+describe('an operator with a negative own cost', () => {
+  const withLimit = {
+    ...joinAnalysis,
+    physicalPlan: {
+      ...joinAnalysis.physicalPlan,
+      type: 'PhysicalLimit',
+      id: 99,
+      label: 'PhysicalLimit [LIMIT 10]',
+      limit: 10,
+      // Cheaper than its child: the limit stopped it early.
+      cost: { startupCost: 100, totalCost: 500, units: 'cost units' },
+      operatorOnlyCost: -250,
+      cardinality: { estimatedRows: 10, confidence: 'from statistics', derivation: null },
+      children: [joinAnalysis.physicalPlan],
+    },
+  } as typeof joinAnalysis;
+
+  test('the chart labels it as work avoided rather than as a cost', () => {
+    render(<CostAnalysisPanel analysis={withLimit} />);
+    expect(screen.getByText(/avoided/)).toBeInTheDocument();
+    expect(screen.getByText(/stops its child before the child has finished/)).toBeInTheDocument();
+  });
+
+  test('the details panel explains it instead of showing a negative cost', () => {
+    const graph = physicalPlanToGraph(withLimit.physicalPlan);
+    const node = graph.nodes.find((n) => n.data.planId === 99);
+    expect(node).toBeDefined();
+    render(<NodeDetailsPanel node={node!} physical={withLimit.physicalPlan} />);
+
+    expect(screen.getByText('Work this avoids'.replace('this', 'this operator'))).toBeInTheDocument();
+    expect(screen.queryByText('This operator alone')).toBeNull();
+  });
+});

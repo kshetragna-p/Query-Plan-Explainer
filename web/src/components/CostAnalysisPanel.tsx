@@ -70,7 +70,12 @@ function collectCosts(
 export function CostAnalysisPanel({ analysis }: CostAnalysisPanelProps) {
   const { costSummary, physicalPlan, physicalOperatorSelection } = analysis;
   const costs = collectCosts(physicalPlan);
-  const maximum = costs.reduce((most, row) => Math.max(most, row.operatorOnly), 0);
+  // Magnitudes, because one operator can have a NEGATIVE own cost: a LIMIT stops its
+  // child early, so the work it avoids exceeds the work it does. Scaling by the
+  // signed maximum would have drawn that bar at the minimum width and left the
+  // figure beside it unexplained.
+  const maximum = costs.reduce((most, row) => Math.max(most, Math.abs(row.operatorOnly)), 0);
+  const anyAvoided = costs.some((row) => row.operatorOnly < 0);
 
   return (
     <div>
@@ -127,6 +132,16 @@ export function CostAnalysisPanel({ analysis }: CostAnalysisPanelProps) {
         Each bar is one operator&apos;s own cost — its cumulative cost minus its
         children&apos;s — so a parent does not appear expensive merely for sitting above
         expensive children.
+        {anyAvoided ? (
+          <>
+            {' '}
+            One operator here has a <strong>negative</strong> own cost, drawn in a
+            different colour: a <code>LIMIT</code> stops its child before the child has
+            finished, so it avoids more work than it performs. That is the same
+            arithmetic PostgreSQL&apos;s <code>EXPLAIN</code> shows when a Limit node
+            reports a lower total cost than the node beneath it.
+          </>
+        ) : null}
       </p>
 
       {costs.length === 0 ? (
@@ -142,15 +157,22 @@ export function CostAnalysisPanel({ analysis }: CostAnalysisPanelProps) {
                 <div
                   className="bars__fill"
                   style={{
-                    width: maximum > 0 ? `${Math.max(2, (row.operatorOnly / maximum) * 100)}%` : '2px',
-                    background: familyColor(row.family),
+                    width:
+                      maximum > 0
+                        ? `${Math.max(2, (Math.abs(row.operatorOnly) / maximum) * 100)}%`
+                        : '2px',
+                    // A negative own cost is work avoided, not work done. Drawing it
+                    // in the operator's own colour would say the opposite.
+                    background: row.operatorOnly < 0 ? 'var(--ok)' : familyColor(row.family),
                   }}
                 />
               </div>
               {/* The number is beside the bar, so the chart is readable without
                   estimating lengths by eye — and usable by a screen reader. */}
               <span className="bars__value" role="cell">
-                {formatCost(row.operatorOnly)}
+                {row.operatorOnly < 0
+                  ? `−${formatCost(Math.abs(row.operatorOnly))} avoided`
+                  : formatCost(row.operatorOnly)}
               </span>
             </div>
           ))}
@@ -177,7 +199,18 @@ export function CostAnalysisPanel({ analysis }: CostAnalysisPanelProps) {
               <tr key={`detail-${row.key}`}>
                 <td>{row.label}</td>
                 <td className="num">{formatRows(row.rows)}</td>
-                <td className="num">{formatCost(row.operatorOnly)}</td>
+                <td className="num">
+                  {row.operatorOnly < 0 ? (
+                    <span
+                      style={{ color: 'var(--ok)' }}
+                      title="Negative: this operator stops its child early, so it avoids more work than it does."
+                    >
+                      −{formatCost(Math.abs(row.operatorOnly))}
+                    </span>
+                  ) : (
+                    formatCost(row.operatorOnly)
+                  )}
+                </td>
                 <td className="num">{formatCost(row.startup)}</td>
                 <td className="num">{formatCost(row.total)}</td>
                 <td>

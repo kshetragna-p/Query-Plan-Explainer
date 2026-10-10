@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(QPE_BUILD_TESTS "Build unit tests" ON)
 option(QPE_BUILD_CLI   "Build the command-line tools" ON)
+option(QPE_BUILD_BENCH "Build the benchmark harness" ON)
 # The WebAssembly module is built by a SEPARATE cmake invocation with a
 # cross-compiling toolchain file — see scripts/build-wasm.sh. These options exist so
 # that invocation can ask for it; the native build always ignores them and builds the
@@ -50,6 +51,10 @@ add_subdirectory(wasm)
 
 if(QPE_BUILD_CLI)
   add_subdirectory(cli)
+endif()
+
+if(QPE_BUILD_BENCH)
+  add_subdirectory(bench)
 endif()
 
 if(QPE_BUILD_TESTS)

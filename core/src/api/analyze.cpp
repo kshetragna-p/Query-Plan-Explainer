@@ -19,7 +19,16 @@
 
 namespace qpe {
 
-const char* engineVersion() { return "0.7.0"; }
+/// The engine's version. **The single source of truth** — the CLI banner, the
+/// WebAssembly export and every serialized document read it from here.
+///
+/// It is not a milestone number. The CLI banner used to carry one, and it still said
+/// "Milestone 6" two milestones later; a number nobody has to remember to update is
+/// the only kind that stays correct.
+///
+/// Distinct from the *contract* version, which is 1 and changes only when a field
+/// changes meaning. This moves whenever the engine does.
+const char* engineVersion() { return "1.0.0"; }
 int         contractVersion() { return 1; }
 
 const char* toString(ApiErrorType t) {

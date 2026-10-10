@@ -46,8 +46,37 @@ type `DROP TABLE users` just to see what plan it produces.
 | 3. Read-only role | A PostgreSQL role without write privileges | Anything that slipped past layers 1 and 2, including a bug in them |
 
 Three, because the cost of being wrong once is someone's data. Layer 3 is the only one
-PostgreSQL itself enforces, so it is the one to rely on — the `.env.example` file has the
-`CREATE ROLE` statements, and using them is recommended rather than optional.
+PostgreSQL itself enforces, so it is the one to rely on.
+
+**It is created by default and tested.** `db/readonly-role.sql` creates the `qpe_ro`
+role — CONNECT, USAGE and SELECT, nothing else, no CREATE on the schema so it cannot
+make itself a table to write to — and `scripts/local-postgres.sh load` runs it. Connect
+as that role with:
+
+```bash
+eval "$(./scripts/local-postgres.sh env-readonly)"
+```
+
+Two live tests prove it, and the only honest way to write them was to **bypass our own
+gate**: `executeInternal` skips `SqlPolicy` and the first statement turns off the
+read-only session setting, so whatever refuses the write afterwards is the server
+enforcing a privilege.
+
+| Statement, with layers 1 and 2 disabled | PostgreSQL's answer |
+|---|---|
+| `INSERT INTO users …` | permission denied for table users |
+| `UPDATE users SET age = 1 …` | permission denied for table users |
+| `DELETE FROM users …` | permission denied for table users |
+| `CREATE TABLE …` | permission denied for schema public |
+| `DROP TABLE orders` | must be owner of table orders |
+
+`PostgresLive.TheReadOnlyRoleCanReadEverythingTheToolNeeds` is the counterpart: the
+whole application — table reads, the `information_schema` catalog, the `pg_stats`
+import — works as this role, so recommending it is advice that can actually be
+followed.
+
+Until Milestone 9 this layer was recommended and never created. A security layer
+nobody has run is a plan, not a layer.
 
 ### Why the gate is an allowlist
 

@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "engineVersion": "0.7.0",
+  "engineVersion": "1.0.0",
   "sql": "SELECT u.city, COUNT(*) FROM users u GROUP BY u.city",
   "statementKind": "SELECT",
   "executesQuery": false,

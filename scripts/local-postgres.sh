@@ -124,7 +124,15 @@ cmd_load() {
     psql -q -v ON_ERROR_STOP=1 -d "$QPE_PGDATABASE" -f "$REPO_ROOT/db/schema.sql" > /dev/null
     echo "Seeding data (this takes about 20 seconds) ..."
     psql -q -v ON_ERROR_STOP=1 -d "$QPE_PGDATABASE" -f "$REPO_ROOT/db/seed.sql"
+    # Layer 3 of the read-only defence. Created by default rather than recommended:
+    # a security layer nobody has run is a plan, not a layer.
+    echo "Creating the read-only role ..."
+    psql -q -v ON_ERROR_STOP=1 -d "$QPE_PGDATABASE" -f "$REPO_ROOT/db/readonly-role.sql" > /dev/null
     echo "Done."
+    echo
+    echo "Two sets of connection settings are available:"
+    echo "  eval \"\$($0 env)\"            # as the owner — can write; what the seeder uses"
+    echo "  eval \"\$($0 env-readonly)\"   # as qpe_ro — PostgreSQL refuses writes outright"
 }
 
 cmd_reset() { cmd_load; }
@@ -136,6 +144,18 @@ cmd_env() {
     echo "export PGPORT='$QPE_PGPORT'"
     echo "export PGDATABASE='$QPE_PGDATABASE'"
     echo "export PGUSER='$QPE_PGUSER'"
+    echo "export PGSOCKETDIR='$QPE_PGSOCKET'"
+    echo "# no PGPASSWORD: this cluster uses trust authentication over a local socket"
+}
+
+cmd_env_readonly() {
+    # The same cluster, as the role that cannot write. This is what a deployment of
+    # the HTTP boundary should use: with it, a bug in our own gate costs nothing,
+    # because the server refuses the statement regardless.
+    echo "export PGHOST='$QPE_PGSOCKET'"
+    echo "export PGPORT='$QPE_PGPORT'"
+    echo "export PGDATABASE='$QPE_PGDATABASE'"
+    echo "export PGUSER='qpe_ro'"
     echo "export PGSOCKETDIR='$QPE_PGSOCKET'"
     echo "# no PGPASSWORD: this cluster uses trust authentication over a local socket"
 }
@@ -166,11 +186,12 @@ case "${1:-}" in
     load)    cmd_load ;;
     reset)   cmd_reset ;;
     env)     cmd_env ;;
+    env-readonly) cmd_env_readonly ;;
     psql)    cmd_psql ;;
     status)  cmd_status ;;
     destroy) cmd_destroy ;;
     *)
-        echo "usage: $0 {start|stop|load|reset|env|psql|status|destroy}" >&2
+        echo "usage: $0 {start|stop|load|reset|env|env-readonly|psql|status|destroy}" >&2
         exit 2
         ;;
 esac

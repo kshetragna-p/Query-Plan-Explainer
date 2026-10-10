@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "engineVersion": "0.7.0",
+  "engineVersion": "1.0.0",
   "sql": "SELECT name FROM users",
   "statementKind": "SELECT",
   "executesQuery": false,

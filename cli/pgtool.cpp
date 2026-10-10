@@ -48,7 +48,7 @@ const std::vector<std::string> kFallbackTables = {"users", "orders", "products",
 
 void printUsage() {
     std::cout <<
-        "qpe-pg — PostgreSQL side of the Query Plan Explainer (Milestone 7)\n"
+        "qpe-pg — PostgreSQL side of the Query Plan Explainer\n"
         "\n"
         "Usage:\n"
         "  qpe-pg <command> [--sql \"SELECT ...\"]\n"

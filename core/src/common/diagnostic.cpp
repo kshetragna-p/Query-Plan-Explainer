@@ -47,11 +47,43 @@ std::string Diagnostic::format(const std::string& source, bool withCaret) const 
     if (withCaret) {
         const std::string text = extractLine(source, location.line);
         if (!text.empty()) {
-            out << "  " << text << "\n";
-            // Column is 1-based; indent by (column-1) plus the 2-space gutter.
-            const uint32_t pad = (location.column > 0) ? location.column - 1 : 0;
-            out << "  " << std::string(pad, ' ')
-                << std::string(std::max<uint32_t>(1, location.length), '^') << "\n";
+            // A window around the error rather than the whole line.
+            //
+            // A caret line is only useful if a human can see the caret. A generated or
+            // pathological query can be one line of a hundred thousand characters —
+            // nesting 50,000 parentheses produces exactly that — and printing all of it
+            // buries the message, blows up the JSON a browser has to render, and puts
+            // the caret somewhere nobody will scroll to. So the line is cropped to a
+            // window around the offending column, with an ellipsis marking each side
+            // that was cut.
+            constexpr size_t kMaxLineLength = 160;
+            constexpr size_t kContextBefore = 60;
+
+            const uint32_t column = (location.column > 0) ? location.column - 1 : 0;
+            std::string    shown = text;
+            size_t         caretColumn = column;
+
+            if (text.size() > kMaxLineLength) {
+                const size_t start  = (column > kContextBefore) ? column - kContextBefore : 0;
+                const size_t length = std::min(kMaxLineLength, text.size() - start);
+                shown       = text.substr(start, length);
+                caretColumn = column - start;
+                if (start > 0) {
+                    shown = "..." + shown;
+                    caretColumn += 3;
+                }
+                if (start + length < text.size()) shown += "...";
+            }
+
+            out << "  " << shown << "\n";
+            // Column is 1-based; indent by (column-1) plus the 2-space gutter. The
+            // caret is clamped to the window: a span longer than what is shown would
+            // run off the end and read as a second error.
+            const size_t caretWidth =
+                std::min<size_t>(std::max<uint32_t>(1, location.length),
+                                 shown.size() > caretColumn ? shown.size() - caretColumn : 1);
+            out << "  " << std::string(caretColumn, ' ') << std::string(caretWidth, '^')
+                << "\n";
         }
     }
 

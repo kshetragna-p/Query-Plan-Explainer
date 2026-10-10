@@ -66,6 +66,18 @@ public:
     static Optimizer withDefaultRules(std::shared_ptr<CostEstimator> estimator);
 
     void addRule(std::unique_ptr<OptimizationRule> rule);
+
+    /// Keep an estimator alive for the rules that hold a reference to it.
+    ///
+    /// Needed when assembling a rule set by hand rather than through
+    /// `withDefaultRules`: `JoinReordering` takes its estimator by reference, so
+    /// something has to own it for as long as the optimizer lives. The benchmark
+    /// harness builds partial rule sets to attribute a cost change to one rule, and
+    /// without this the estimator would be destroyed before `optimize` ran.
+    void setCostEstimator(std::shared_ptr<CostEstimator> estimator) {
+        estimator_ = std::move(estimator);
+    }
+
     void setMaxPasses(int n) { maxPasses_ = n; }
     /// Turn on the engine-side enumeration trace.
     void setCollectTrace(bool on) { collectTrace_ = on; }

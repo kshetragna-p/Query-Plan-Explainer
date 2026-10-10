@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "engineVersion": "0.7.0",
+  "engineVersion": "1.0.0",
   "sql": "SELECT u.name, o.amount FROM users u JOIN orders o ON u.id = o.user_id WHERE u.age > 25 AND o.amount > 100",
   "statementKind": "SELECT",
   "executesQuery": false,

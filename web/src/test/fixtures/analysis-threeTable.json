@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "engineVersion": "0.7.0",
+  "engineVersion": "1.0.0",
   "sql": "SELECT u.name, p.name, i.quantity FROM users u JOIN orders o ON u.id = o.user_id JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id WHERE u.age > 40",
   "statementKind": "SELECT",
   "executesQuery": false,

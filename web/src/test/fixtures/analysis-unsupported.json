@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "engineVersion": "0.7.0",
+  "engineVersion": "1.0.0",
   "sql": "SELECT u.name FROM users u LEFT JOIN orders o ON u.id = o.user_id",
   "statementKind": "SELECT",
   "executesQuery": false,

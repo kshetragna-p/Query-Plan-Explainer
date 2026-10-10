@@ -48,8 +48,13 @@ await page.goto(BASE, { waitUntil: 'networkidle' });
 
 // 1. The engine loads.
 await page.waitForSelector('[data-testid="engine-status"]', { timeout: 30000 });
+// Wait for the same pattern the assertion below uses, not for a specific version.
+// This originally waited for the literal 'Engine 0', which silently became a 60-second
+// timeout the moment engineVersion() went to 1.0.0 — a readiness check must not be
+// coupled to the value it is waiting to observe.
 await page.waitForFunction(
-  () => document.querySelector('[data-testid="engine-status"]')?.textContent?.includes('Engine 0'),
+  () => /Engine \d/.test(
+    document.querySelector('[data-testid="engine-status"]')?.textContent ?? ''),
   null, { timeout: 60000 },
 );
 const engineText = await page.textContent('[data-testid="engine-status"]');

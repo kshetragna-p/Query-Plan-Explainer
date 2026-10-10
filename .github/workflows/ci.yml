@@ -1,0 +1,238 @@
+# Continuous integration.
+#
+# ### What this runs, and what it deliberately does not
+#
+# Every check here can run on a clean machine with no credential and no manual setup.
+# The live-database tests are NOT a separate opt-in job that quietly never runs: they
+# run in the `database` job against a service container, which is reproducible and
+# needs no secret.
+#
+# The browser end-to-end run is the one check that is not here. It needs three
+# processes up at once and a Chromium download, and a CI failure in that setup would
+# usually mean the setup broke rather than the code. It is documented as a local check
+# (`make e2e`) and its findings are recorded in docs/milestone-8-report.md.
+#
+# No job depends on a private credential. `POSTGRES_PASSWORD` below is for a throwaway
+# service container that exists for the length of one job.
+
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # ------------------------------------------------------------------ the engine --
+  engine:
+    name: C++ engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install libpq headers
+        # Optional for the build — without it the adapter compiles to a stub — but
+        # installing it means the PostgreSQL code paths are actually compiled here.
+        run: sudo apt-get update && sudo apt-get install -y libpq-dev
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
+
+      - name: Build
+        # -Wall -Wextra -Werror=switch are set in CMakeLists.txt. A clean build is
+        # checked here because an incremental one hid a warning for two milestones.
+        run: cmake --build build -j"$(nproc)"
+
+      - name: Test
+        # The live-database tests skip themselves when nothing is configured, so this
+        # is green without a server and the `database` job covers them.
+        run: ./build/tests/qpe_tests
+
+      - name: Benchmark smoke check
+        # Not for the numbers — CI timings are meaningless — but qpe-bench exits
+        # non-zero if any corpus query fails to plan, which is a real regression.
+        run: ./build/bench/qpe-bench --runs 1 > /dev/null
+
+      - name: Upload the binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: binaries
+          path: |
+            build/cli/qpe
+            build/cli/qpe-pg
+            build/bench/qpe-bench
+          retention-days: 7
+
+  # -------------------------------------------------------------- the sanitizers --
+  sanitizers:
+    name: AddressSanitizer + UBSan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libpq-dev
+      - name: Configure with sanitizers
+        run: |
+          cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g"
+      - run: cmake --build build-asan -j"$(nproc)"
+      - name: Test under sanitizers
+        env:
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: ./build-asan/tests/qpe_tests
+
+  # ------------------------------------------------------- the live-database tests --
+  database:
+    name: Live PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qpe
+          POSTGRES_DB: qpe
+          # A throwaway container that lives for one job. Not a secret, and not a
+          # credential that exists anywhere outside this file.
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U qpe"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGDATABASE: qpe
+      PGUSER: qpe
+      PGPASSWORD: ci-only-not-a-secret
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libpq-dev postgresql-client
+
+      - name: Load the schema, the seed data and the read-only role
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/schema.sql
+          psql -v ON_ERROR_STOP=1 -f db/seed.sql
+          psql -v ON_ERROR_STOP=1 -f db/readonly-role.sql
+          psql -c 'ANALYZE'
+
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      - run: cmake --build build -j"$(nproc)" --target qpe_tests qpe-pg
+
+      - name: The live-database tests
+        # Filtered deliberately: this job exists for these 24, and running the whole
+        # suite again would just be slower.
+        run: ./build/tests/qpe_tests --gtest_filter='PostgresLive.*'
+
+      - name: The read-only gate, against a real server
+        # The security claim, checked rather than asserted: every destructive form is
+        # refused and the row count does not move.
+        run: |
+          before=$(psql -tAc 'SELECT count(*) FROM users')
+          for sql in "DROP TABLE users" "DELETE FROM users" "UPDATE users SET age=1" \
+                     "TRUNCATE users" "SELECT 1; DROP TABLE users" \
+                     "SELECT * INTO backup FROM users" \
+                     "WITH d AS (DELETE FROM users RETURNING *) SELECT * FROM d"; do
+            if ./build/cli/qpe-pg run --json --sql "$sql" | grep -q '"ok": true'; then
+              echo "NOT REFUSED: $sql" >&2
+              exit 1
+            fi
+          done
+          after=$(psql -tAc 'SELECT count(*) FROM users')
+          test "$before" = "$after" || { echo "the table changed: $before -> $after" >&2; exit 1; }
+          echo "all refused; users unchanged at $before"
+
+  # ------------------------------------------------------ the HTTP boundary tests --
+  server:
+    name: HTTP boundary
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Test
+        # No dependencies to install: the boundary uses node:http and node:test only.
+        run: node --test server/qpe-server.test.mjs
+
+  # ----------------------------------------------------------------- the frontend --
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: cd web && npm ci
+
+      - name: Type-check
+        run: cd web && npx tsc --noEmit
+
+      - name: Test
+        # The five engine-loader tests skip themselves when wasm/dist/qpe.wasm is
+        # absent, which it is here: building the module needs a wasm toolchain. They
+        # are covered locally and by the `wasm` job below when it can run.
+        run: cd web && npx vitest run
+
+      - name: Production build
+        run: cd web && npx vite build
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+          retention-days: 7
+
+  # ----------------------------------------------------------- the WebAssembly build --
+  wasm:
+    name: WebAssembly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install wasi-sdk
+        run: |
+          curl -sSL -o /tmp/wasi-sdk.tar.gz \
+            https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-22/wasi-sdk-22.0-linux.tar.gz
+          sudo mkdir -p /opt/wasi-sdk
+          sudo tar xzf /tmp/wasi-sdk.tar.gz -C /opt/wasi-sdk --strip-components=1
+
+      - name: Build the module
+        env:
+          WASI_SDK_PATH: /opt/wasi-sdk
+        run: ./scripts/build-wasm.sh wasi
+
+      - name: Smoke-test the C ABI
+        run: node ts/smoke-test.mjs
+
+      - name: Cross-stage pipeline audit
+        # 618 invariants over the real module: the stages must agree with each other,
+        # not merely each be correct on its own.
+        run: node tools/pipeline-audit.mjs
+
+      - name: Upload the module
+        uses: actions/upload-artifact@v4
+        with:
+          name: qpe-wasm
+          path: wasm/dist/
+          retention-days: 7
+
+  # ------------------------------------------------------------------- the secrets --
+  secrets:
+    name: No committed credentials
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        run: make check-secrets

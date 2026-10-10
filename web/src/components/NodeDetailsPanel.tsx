@@ -182,10 +182,26 @@ export function NodeDetailsPanel({
           <dt>Total</dt>
           <dd>{formatCost(node.data.totalCost)}</dd>
           {typeof physical?.operatorOnlyCost === 'number' ? (
-            <>
-              <dt>This operator alone</dt>
-              <dd>{formatCost(physical.operatorOnlyCost)}</dd>
-            </>
+            physical.operatorOnlyCost < 0 ? (
+              <>
+                {/* Negative is meaningful rather than a glitch: this operator stops
+                    its child early, so the work it avoids exceeds the work it does.
+                    Labelling it "this operator alone: −249.97" would read as a bug. */}
+                <dt>Work this operator avoids</dt>
+                <dd>
+                  {formatCost(Math.abs(physical.operatorOnlyCost))}
+                  <div className="prose" style={{ color: 'var(--text-muted)' }}>
+                    It stops its input before the input has finished, so the plan costs
+                    less than running that input to completion.
+                  </div>
+                </dd>
+              </>
+            ) : (
+              <>
+                <dt>This operator alone</dt>
+                <dd>{formatCost(physical.operatorOnlyCost)}</dd>
+              </>
+            )
           ) : null}
         </dl>
         <p className="panel__sub" style={{ marginTop: 'var(--s2)', marginBottom: 0 }}>

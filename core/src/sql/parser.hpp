@@ -82,6 +82,49 @@ private:
     /// bad expression does not cascade into dozens of spurious errors.
     void synchronize();
 
+    /// How deeply `parseExpression` is currently nested.
+    ///
+    /// ### Why this exists
+    ///
+    /// The expression grammar is recursive: a parenthesised expression calls back into
+    /// `parseExpression`, which is what lets `((((a))))` work. With nothing bounding
+    /// it, nesting depth is bounded only by the C stack — and
+    /// `SELECT name FROM users WHERE ` followed by 50,000 `(` **segfaulted the
+    /// parser**. Found by probing pathological inputs in Milestone 9; the risk had
+    /// been noted in Milestone 5 and left unaddressed.
+    ///
+    /// It matters more than a crashing CLI suggests. The parser runs in the browser as
+    /// WebAssembly, where a stack overflow is a trap that kills the module: the user
+    /// has to reload the page, and any unsaved query goes with it.
+    ///
+    /// A depth limit turns that into an ordinary parse error with a position and a
+    /// hint — the same treatment every other malformed input gets.
+    int depth_ = 0;
+
+    /// The limit.
+    ///
+    /// 256 is far beyond any hand-written or generated query and far below what the
+    /// stack can take: each level costs roughly 200 bytes across `parseExpression`,
+    /// `parsePrefix` and `parsePrimary`, so 256 levels is about 50 KB of a stack that
+    /// is megabytes on every platform this runs on — including the 1 MB a WebAssembly
+    /// module gets by default. The same figure the JSON parser uses, for the same
+    /// reason.
+    static constexpr int kMaxExpressionDepth = 256;
+
+    /// RAII: increments on construction, decrements on destruction, so an early
+    /// return or an error path cannot leak depth. The alternative — decrementing by
+    /// hand at every `return` in a function with eleven of them — is the kind of
+    /// bookkeeping that is wrong within a month.
+    struct DepthGuard {
+        explicit DepthGuard(int& depth) : depth_(depth) { ++depth_; }
+        ~DepthGuard() { --depth_; }
+        DepthGuard(const DepthGuard&) = delete;
+        DepthGuard& operator=(const DepthGuard&) = delete;
+
+    private:
+        int& depth_;
+    };
+
     std::vector<Token> tokens_;
     std::string        source_;
     size_t             current_ = 0;

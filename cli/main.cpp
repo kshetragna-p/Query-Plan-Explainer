@@ -1,8 +1,14 @@
 // qpe — Query Plan Explainer CLI.
 //
-// Milestone 6 scope: SQL -> tokens -> AST -> bound query -> relational algebra
-// -> logical plan -> rule-based optimization -> join ordering -> statistics ->
-// cardinality and cost estimation -> physical plan. No PostgreSQL or frontend yet.
+// Analysis only: SQL -> tokens -> AST -> bound query -> relational algebra ->
+// logical plan -> rule-based optimization -> join ordering -> statistics ->
+// cardinality and cost estimation -> physical plan.
+//
+// This binary opens no socket and holds no credential. It is the part of the system
+// that compiles to WebAssembly and runs in a browser; anything touching PostgreSQL
+// lives in `qpe-pg`. See SECURITY.md.
+
+#include "../core/src/api/analyze.hpp"
 
 #include <fstream>
 #include <iostream>
@@ -33,7 +39,6 @@ struct Options {
     bool tokens = false, ast = false, algebra = false, plan = false, optimize = false;
     bool json = false, pretty = true, joins = false;
     bool nodeIds = false, schema = false, relations = false;
-    // Milestone 6
     bool showStats = false, physical = false, breakdown = false, alternatives = false;
     bool confidence = false, noStats = false;
     std::string statsFile;
@@ -41,7 +46,12 @@ struct Options {
 
 void printUsage() {
     std::cout <<
-        "qpe — Query Plan Explainer (Milestone 6: + cost model and physical planning)\n"
+        // Not a milestone number: those go stale, and this one did — it still read
+        // "Milestone 6" two milestones later. `engineVersion()` is the one place the
+        // version lives, shared with the WebAssembly export and every JSON document.
+        "qpe — Query Plan Explainer, analysis engine (engine "
+        << qpe::engineVersion() <<
+        ")\n"
         "\n"
         "Usage:\n"
         "  qpe --sql \"SELECT ...\" [options]\n"

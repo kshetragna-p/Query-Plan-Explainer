@@ -70,6 +70,11 @@ help:
 	@echo "  make verify             Everything that can run without a database"
 	@echo "  make verify-all         Everything, including the live-database checks"
 	@echo "  make check-secrets      Prove no credentials are in the repo or frontend"
+	@echo "  make audit              Cross-stage invariant audit against the real module"
+	@echo
+	@echo "Benchmarks"
+	@echo "  make bench              Planning-time and estimated-cost measurements"
+	@echo "  make bench-report       Regenerate docs/benchmark-results.md"
 
 # ------------------------------------------------------------------- build ----
 
@@ -228,12 +233,40 @@ demo-safety: build
 # ------------------------------------------------------------- verification ---
 
 .PHONY: verify verify-all check-secrets
-verify: build test-unit check-secrets
+# ------------------------------------------------- audit and benchmarks ----
+
+# The cross-stage auditor runs the real WebAssembly module over a corpus and checks
+# invariants that span stages — that the summary's headline figures are the physical
+# root's, that cost is monotonic up the tree except through LIMIT, that every
+# optimizer event names a node that exists. A unit test sees one stage; this sees
+# the seams between them, which is where the bugs it has found actually were.
+.PHONY: audit
+audit:
+	@test -f wasm/dist/qpe.wasm || { echo "No module yet. Run: make wasm"; exit 1; }
+	@node tools/pipeline-audit.mjs
+
+# Planning-time measurements and estimated-cost comparisons over the 20-query corpus.
+# QPE_BUILD_BENCH is off by default so an ordinary build stays small.
+.PHONY: bench bench-report
+bench:
+	@cmake -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DQPE_BUILD_BENCH=ON > /dev/null
+	@cmake --build $(BUILD_DIR) --target qpe-bench -j$(JOBS)
+	@./$(BUILD_DIR)/bench/qpe-bench
+
+# Regenerates docs/benchmark-results.md. Needs a database for the PostgreSQL columns;
+# without one those tables are omitted rather than faked.
+bench-report: bench
+	@node bench/report.mjs > docs/benchmark-results.md
+	@echo "wrote docs/benchmark-results.md"
+
+# ----------------------------------------------------------- verification ----
+
+verify: build test-unit check-secrets audit
 	@echo
 	@echo "Verified everything that needs no database."
 	@echo "For the rest: make pg-start pg-load && make verify-all"
 
-verify-all: build test check-secrets ts-test server-test ui-test
+verify-all: build test check-secrets ts-test audit server-test ui-test
 	@echo
 	@echo "Verified: C++, live database, WebAssembly, the HTTP boundary and the"
 	@echo "frontend. The browser run is separate (make e2e) because it needs the"
