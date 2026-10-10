@@ -98,7 +98,7 @@ export class QueryEngine {
   }
 
   private async instantiate(options: LoadOptions): Promise<void> {
-    const wasmUrl = options.wasmUrl ?? new URL('../../wasm/dist/qpe.wasm', import.meta.url).href;
+    const wasmUrl = options.wasmUrl ?? defaultWasmUrl();
     let toolchain = options.toolchain;
 
     if (!toolchain) {
@@ -125,30 +125,8 @@ export class QueryEngine {
     const bytes = await fetchBytes(wasmUrl);
     const module = await WebAssembly.compile(bytes);
 
-    // A standalone wasi module needs its WASI imports satisfied. The engine touches
-    // none of them — it opens no file, reads no clock and takes no argument — so
-    // stubs are correct rather than merely convenient. `proc_exit` is the exception:
-    // it is what `abort()` becomes, so it must raise something visible instead of
-    // returning and letting the module continue in an undefined state.
-    const wasiStub = {
-      proc_exit: (code: number) => {
-        throw new QueryEngineError(`The engine aborted with exit code ${code}.`);
-      },
-      fd_write: () => 0,
-      fd_close: () => 0,
-      fd_seek: () => 0,
-      fd_fdstat_get: () => 0,
-      environ_get: () => 0,
-      environ_sizes_get: () => 0,
-      args_get: () => 0,
-      args_sizes_get: () => 0,
-      clock_time_get: () => 0,
-      random_get: () => 0,
-      poll_oneoff: () => 0,
-    };
-
     const instance = await WebAssembly.instantiate(module, {
-      wasi_snapshot_preview1: wasiStub,
+      wasi_snapshot_preview1: wasiStubsFor(module),
     });
 
     this.exports = instance.exports as unknown as WasmExports;
@@ -298,6 +276,82 @@ function parseAnalysis(sql: string, json: string): QueryAnalysisResult {
 }
 
 /**
+ * WASI stubs, derived from what the module actually imports.
+ *
+ * A standalone wasi module imports every WASI function its libc references, whether or
+ * not the program calls them, and instantiation fails outright if any one of them is
+ * missing — "function import requires a callable". The engine touches none of them: it
+ * opens no file, reads no clock and takes no argument, so returning ENOSYS is correct
+ * rather than merely convenient.
+ *
+ * The list is **generated from `WebAssembly.Module.imports`** instead of written out,
+ * and that is the point. An earlier version of this file hardcoded eleven names and was
+ * missing `fd_prestat_get` and `fd_prestat_dir_name`, so the module would not
+ * instantiate in a browser at all. It went unnoticed because the Node smoke test
+ * generates its own stubs this way and therefore never exercised the wrapper's list —
+ * a test that builds the thing under test cannot find a bug in it. Deriving the table
+ * from the module makes the two impossible to disagree.
+ *
+ * `proc_exit` is the one exception: it is what `abort()` becomes, so it must raise
+ * something visible rather than return and let the module carry on in an undefined
+ * state.
+ */
+function wasiStubsFor(module: WebAssembly.Module): Record<string, (...args: never[]) => number> {
+  /** WASI's errno for "function not implemented". */
+  const ENOSYS = 52;
+
+  const stubs: Record<string, (...args: never[]) => number> = {
+    proc_exit: (...args: never[]) => {
+      const code = typeof args[0] === 'number' ? args[0] : -1;
+      throw new QueryEngineError(`The engine aborted with exit code ${code}.`);
+    },
+  };
+
+  for (const descriptor of WebAssembly.Module.imports(module)) {
+    if (descriptor.module !== 'wasi_snapshot_preview1') continue;
+    if (descriptor.kind !== 'function') continue;
+    if (descriptor.name in stubs) continue;
+    stubs[descriptor.name] = () => ENOSYS;
+  }
+
+  return stubs;
+}
+
+/**
+ * Where to look for the module when the caller did not say.
+ *
+ * The specifier is built from a variable rather than written as a literal inside
+ * `new URL(..., import.meta.url)`. A bundler rewrites that literal form into an asset
+ * import, which made Vite copy the whole 3 MB module into the JavaScript build *as
+ * well as* serving it from `public/` — 6 MB shipped to do the job of 3. The browser
+ * app passes an explicit URL anyway; this default exists for Node.
+ */
+function defaultWasmUrl(): string {
+  const relative = '../../wasm/dist/qpe.wasm';
+  return new URL(relative, import.meta.url).href;
+}
+
+/**
+ * `node:fs/promises`, imported in a way a browser bundler will leave alone.
+ *
+ * The call sites are already guarded by `isNode`, so this never runs in a browser —
+ * but a static `import('node:fs/promises')` is still *seen* by the bundler, which
+ * warned about it on every build. The indirection plus `@vite-ignore` says "this
+ * specifier is not yours to resolve", which is true.
+ */
+interface FsPromises {
+  /** Without an encoding: the bytes. */
+  readFile(path: string | URL): Promise<Uint8Array>;
+  /** With one: the decoded text. Two overloads, because both call sites exist. */
+  readFile(path: string | URL, encoding: 'utf8'): Promise<string>;
+}
+
+async function readFileModule(): Promise<FsPromises> {
+  const specifier = 'node:fs/promises';
+  return (await import(/* @vite-ignore */ specifier)) as FsPromises;
+}
+
+/**
  * Fetch the module bytes.
  *
  * Returns an ArrayBuffer rather than a Uint8Array: `WebAssembly.compile` wants a
@@ -307,10 +361,22 @@ function parseAnalysis(sql: string, json: string): QueryAnalysisResult {
  *
  * Node and the browser differ. Branching on the URL scheme rather than on `typeof
  * process` keeps a bundler from pulling `node:fs` into a browser build.
+ *
+ * The `/` case is Node-only on purpose. A browser serves the module from a path like
+ * `/qpe.wasm`, which is a perfectly ordinary URL for `fetch` — and the first version of
+ * this function took the filesystem branch for it, so the React app's very first load
+ * attempt tried to `import('node:fs/promises')` in a browser. `isNode` is what makes
+ * "an absolute path" mean a filesystem path only where filesystems exist.
  */
+const isNode =
+  typeof process !== 'undefined' &&
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  typeof (process as any)?.versions?.node === 'string' &&
+  typeof window === 'undefined';
+
 async function fetchBytes(url: string): Promise<ArrayBuffer> {
-  if (url.startsWith('file:') || url.startsWith('/')) {
-    const { readFile } = await import('node:fs/promises');
+  if (url.startsWith('file:') || (isNode && url.startsWith('/'))) {
+    const { readFile } = await readFileModule();
     const path = url.startsWith('file:') ? new URL(url) : url;
     const buffer = await readFile(path);
     // Copy into a plain ArrayBuffer: Node's Buffer may be a view into a larger pooled
@@ -328,8 +394,8 @@ async function fetchBytes(url: string): Promise<ArrayBuffer> {
 }
 
 async function fetchJson(url: string): Promise<unknown> {
-  if (url.startsWith('file:') || url.startsWith('/')) {
-    const { readFile } = await import('node:fs/promises');
+  if (url.startsWith('file:') || (isNode && url.startsWith('/'))) {
+    const { readFile } = await readFileModule();
     const path = url.startsWith('file:') ? new URL(url) : url;
     return JSON.parse(await readFile(path, 'utf8'));
   }

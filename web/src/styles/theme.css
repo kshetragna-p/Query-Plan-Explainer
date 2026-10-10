@@ -1,0 +1,123 @@
+/*
+ * Design tokens.
+ *
+ * Dark is the default because this is a developer tool that sits beside an editor, and
+ * light exists because a projector in a seminar room does not do dark. Both are
+ * defined here and nowhere else: no component hardcodes a colour, so adding a theme
+ * means adding a block to this file.
+ *
+ * The operator colours are not decoration. Each physical operator class gets one hue,
+ * used consistently in the graph, the cost chart and the timeline, so "the orange one"
+ * means the same thing in three places. They are also never the *only* signal — every
+ * node carries its operator name as text, and every changed node in the comparison
+ * carries a label as well as a colour (§14: no reliance on colour alone).
+ */
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0d1117;
+  --bg-raised: #131a23;
+  --bg-panel: #161c26;
+  --bg-input: #0b1016;
+  --bg-hover: #1d2733;
+  --bg-active: #22303f;
+
+  --border: #242c38;
+  --border-strong: #323c4a;
+  --border-focus: #4c8dff;
+
+  --text: #e6edf3;
+  --text-muted: #9aa7b4;
+  --text-faint: #6d7b89;
+  --text-inverse: #0d1117;
+
+  --accent: #58a6ff;
+  --accent-bg: #10243e;
+  --ok: #3fb950;
+  --ok-bg: #0f2918;
+  --warn: #d29922;
+  --warn-bg: #2b2111;
+  --danger: #f85149;
+  --danger-bg: #2d1416;
+
+  /* Operator families. */
+  --op-scan: #4493f8;
+  --op-filter: #d29922;
+  --op-project: #a371f7;
+  --op-join: #3fb950;
+  --op-aggregate: #db6d28;
+  --op-sort: #39c5cf;
+  --op-limit: #e3b341;
+  --op-unknown: #8b949e;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --bg-raised: #f6f8fa;
+  --bg-panel: #ffffff;
+  --bg-input: #ffffff;
+  --bg-hover: #eef1f4;
+  --bg-active: #dfe6ee;
+
+  --border: #d8dee4;
+  --border-strong: #b9c1c9;
+  --border-focus: #0969da;
+
+  --text: #1f2328;
+  --text-muted: #59636e;
+  --text-faint: #818b98;
+  --text-inverse: #ffffff;
+
+  --accent: #0969da;
+  --accent-bg: #ddf4ff;
+  --ok: #1a7f37;
+  --ok-bg: #dafbe1;
+  --warn: #9a6700;
+  --warn-bg: #fff8c5;
+  --danger: #cf222e;
+  --danger-bg: #ffebe9;
+
+  --op-scan: #0969da;
+  --op-filter: #9a6700;
+  --op-project: #8250df;
+  --op-join: #1a7f37;
+  --op-aggregate: #bc4c00;
+  --op-sort: #1b7c83;
+  --op-limit: #7d4e00;
+  --op-unknown: #59636e;
+
+  --shadow: 0 1px 2px rgb(31 35 40 / 10%), 0 8px 24px rgb(31 35 40 / 8%);
+}
+
+:root {
+  /* One spacing scale. Every margin and padding in the app is a multiple of 4px from
+     this list, which is what keeps the layout aligned without a grid framework. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+
+  --radius: 6px;
+  --radius-sm: 4px;
+
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
+    'Liberation Mono', monospace;
+
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+
+  --header-height: 48px;
+}

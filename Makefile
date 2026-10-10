@@ -48,9 +48,18 @@ help:
 	@echo
 	@echo "WebAssembly and TypeScript"
 	@echo "  make wasm               Build the .wasm module from the same C++ core"
+	@echo "  make wasm-sync          Copy it where the frontend can fetch it"
 	@echo "  make wasm-smoke         Run the WebAssembly smoke test under Node"
 	@echo "  make ts-check           Type-check the TypeScript wrapper"
 	@echo "  make ts-test            Type-check and smoke-test"
+	@echo
+	@echo "The web interface"
+	@echo "  make api                The database API (reads PG* from the environment)"
+	@echo "  make ui                 The React interface in development mode"
+	@echo "  make ui-build           Type-check and build it for production"
+	@echo "  make ui-test            Type-check and run the frontend tests"
+	@echo "  make server-test        Test the HTTP boundary"
+	@echo "  make e2e                Drive the running app with a real browser"
 	@echo
 	@echo "Demonstrations (need a database)"
 	@echo "  make demo               The end-to-end example: analysis, EXPLAIN, comparison"
@@ -154,6 +163,43 @@ ts-check: ts-install
 
 ts-test: ts-check wasm-smoke
 
+wasm-sync:
+	@./scripts/sync-wasm.sh
+
+# -------------------------------------------------------------- the interface ---
+#
+# Three processes, and only the middle one needs a database. The interface runs
+# without it: analysis is pure computation in WebAssembly, so seven of the eight
+# tabs are unaffected by a database being absent.
+
+.PHONY: api ui ui-install ui-build ui-test server-test e2e
+api:
+	@test -x $(BUILD_DIR)/cli/qpe-pg || { echo "Build first: make build"; exit 1; }
+	node server/qpe-server.mjs
+
+server-test:
+	@node --test server/qpe-server.test.mjs
+
+ui-install:
+	@cd web && npm install --silent --no-fund --no-audit
+
+ui: ui-install
+	@test -f web/public/qpe.wasm || ./scripts/sync-wasm.sh
+	@cd web && npm run dev
+
+ui-build: ui-install
+	@test -f web/public/qpe.wasm || ./scripts/sync-wasm.sh
+	@cd web && npm run build
+
+ui-test: ui-install
+	@cd web && npx tsc --noEmit && npx vitest run
+
+# Needs all three processes already running. It is the only check that can speak
+# for layout, for the module instantiating in a browser, and for the database
+# round trip — see docs/milestone-8-report.md on which suite claims what.
+e2e:
+	@cd web && node e2e/browser-check.mjs
+
 # ----------------------------------------------------------- demonstrations ---
 
 .PHONY: demo demo-stats demo-safety
@@ -187,9 +233,11 @@ verify: build test-unit check-secrets
 	@echo "Verified everything that needs no database."
 	@echo "For the rest: make pg-start pg-load && make verify-all"
 
-verify-all: build test check-secrets ts-test
+verify-all: build test check-secrets ts-test server-test ui-test
 	@echo
-	@echo "Verified, including the live-database and WebAssembly checks."
+	@echo "Verified: C++, live database, WebAssembly, the HTTP boundary and the"
+	@echo "frontend. The browser run is separate (make e2e) because it needs the"
+	@echo "three processes up."
 
 # Proves the claim the security model rests on: no credential is in the repository, and
 # nothing the frontend can reach knows how to connect to a database.

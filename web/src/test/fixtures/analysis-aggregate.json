@@ -1,0 +1,1487 @@
+{
+  "contractVersion": 1,
+  "engineVersion": "0.7.0",
+  "sql": "SELECT u.city, COUNT(*) FROM users u GROUP BY u.city",
+  "statementKind": "SELECT",
+  "executesQuery": false,
+  "ast": {
+    "type": "SelectStatement",
+    "selectAll": false,
+    "select": [
+      {
+        "type": "SelectItem",
+        "expression": {
+          "type": "ColumnRef",
+          "table": "u",
+          "column": "city",
+          "location": {
+            "line": 1,
+            "column": 8,
+            "offset": 7,
+            "length": 6
+          }
+        },
+        "alias": null
+      },
+      {
+        "type": "SelectItem",
+        "expression": {
+          "type": "FunctionCall",
+          "name": "COUNT",
+          "starArgument": true,
+          "arguments": [],
+          "location": {
+            "line": 1,
+            "column": 16,
+            "offset": 15,
+            "length": 8
+          }
+        },
+        "alias": null
+      }
+    ],
+    "from": {
+      "type": "Table",
+      "name": "users",
+      "alias": "u"
+    },
+    "joins": [],
+    "where": null,
+    "groupBy": [
+      {
+        "type": "ColumnRef",
+        "table": "u",
+        "column": "city",
+        "location": {
+          "line": 1,
+          "column": 47,
+          "offset": 46,
+          "length": 6
+        }
+      }
+    ],
+    "orderBy": [],
+    "limit": null
+  },
+  "relationalAlgebra": {
+    "notation": "π_{u.city, COUNT(*)}(γ_{u.city; COUNT(*)}(users AS u))",
+    "tree": "π [u.city, COUNT(*)]\n└── γ [group: u.city; agg: COUNT(*)]\n    └── users AS u\n",
+    "expression": {
+      "type": "Projection",
+      "symbol": "π",
+      "projections": [
+        {
+          "type": "ColumnRef",
+          "dataType": "STRING",
+          "display": "u.city",
+          "relation": 0,
+          "columnIndex": 4,
+          "column": "city",
+          "qualifier": "u",
+          "relations": [
+            0
+          ],
+          "location": {
+            "line": 1,
+            "column": 8,
+            "offset": 7,
+            "length": 6
+          }
+        },
+        {
+          "type": "Aggregate",
+          "dataType": "INTEGER",
+          "display": "COUNT(*)",
+          "function": "COUNT",
+          "countStar": true,
+          "arguments": [],
+          "relations": [],
+          "location": {
+            "line": 1,
+            "column": 16,
+            "offset": 15,
+            "length": 8
+          }
+        }
+      ],
+      "outputNames": [
+        "u.city",
+        "COUNT(*)"
+      ],
+      "children": [
+        {
+          "type": "Aggregate",
+          "symbol": "γ",
+          "groupingKeys": [
+            {
+              "type": "ColumnRef",
+              "dataType": "STRING",
+              "display": "u.city",
+              "relation": 0,
+              "columnIndex": 4,
+              "column": "city",
+              "qualifier": "u",
+              "relations": [
+                0
+              ],
+              "location": {
+                "line": 1,
+                "column": 47,
+                "offset": 46,
+                "length": 6
+              }
+            }
+          ],
+          "aggregates": [
+            {
+              "type": "Aggregate",
+              "dataType": "INTEGER",
+              "display": "COUNT(*)",
+              "function": "COUNT",
+              "countStar": true,
+              "arguments": [],
+              "relations": [],
+              "location": {
+                "line": 1,
+                "column": 16,
+                "offset": 15,
+                "length": 8
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "TableScan",
+              "symbol": "",
+              "table": "users",
+              "alias": "u",
+              "relation": 0,
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "logicalPlan": {
+    "type": "LogicalProject",
+    "id": 3,
+    "algebraOperator": "Projection",
+    "label": "LogicalProject [u.city, COUNT(*)]",
+    "projections": [
+      {
+        "type": "ColumnRef",
+        "dataType": "STRING",
+        "display": "u.city",
+        "relation": 0,
+        "columnIndex": 4,
+        "column": "city",
+        "qualifier": "u",
+        "relations": [
+          0
+        ],
+        "location": {
+          "line": 1,
+          "column": 8,
+          "offset": 7,
+          "length": 6
+        }
+      },
+      {
+        "type": "Aggregate",
+        "dataType": "INTEGER",
+        "display": "COUNT(*)",
+        "function": "COUNT",
+        "countStar": true,
+        "arguments": [],
+        "relations": [],
+        "location": {
+          "line": 1,
+          "column": 16,
+          "offset": 15,
+          "length": 8
+        }
+      }
+    ],
+    "outputNames": [
+      "u.city",
+      "COUNT(*)"
+    ],
+    "outputSchema": [
+      {
+        "name": "city",
+        "displayName": "u.city",
+        "qualifier": "u",
+        "type": "STRING",
+        "nullable": true,
+        "derived": false,
+        "relation": 0,
+        "columnIndex": 4
+      },
+      {
+        "name": "COUNT(*)",
+        "displayName": "COUNT(*)",
+        "qualifier": "",
+        "type": "INTEGER",
+        "nullable": true,
+        "derived": true
+      }
+    ],
+    "relations": [
+      0
+    ],
+    "estimates": {
+      "rows": null,
+      "startupCost": null,
+      "totalCost": null,
+      "actualRows": null,
+      "actualTimeMs": null
+    },
+    "children": [
+      {
+        "type": "LogicalAggregate",
+        "id": 2,
+        "algebraOperator": "Aggregate",
+        "label": "LogicalAggregate [group: u.city; agg: COUNT(*)]",
+        "groupingKeys": [
+          {
+            "type": "ColumnRef",
+            "dataType": "STRING",
+            "display": "u.city",
+            "relation": 0,
+            "columnIndex": 4,
+            "column": "city",
+            "qualifier": "u",
+            "relations": [
+              0
+            ],
+            "location": {
+              "line": 1,
+              "column": 47,
+              "offset": 46,
+              "length": 6
+            }
+          }
+        ],
+        "aggregates": [
+          {
+            "type": "Aggregate",
+            "dataType": "INTEGER",
+            "display": "COUNT(*)",
+            "function": "COUNT",
+            "countStar": true,
+            "arguments": [],
+            "relations": [],
+            "location": {
+              "line": 1,
+              "column": 16,
+              "offset": 15,
+              "length": 8
+            }
+          }
+        ],
+        "outputSchema": [
+          {
+            "name": "city",
+            "displayName": "u.city",
+            "qualifier": "u",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 4
+          },
+          {
+            "name": "COUNT(*)",
+            "displayName": "COUNT(*)",
+            "qualifier": "",
+            "type": "INTEGER",
+            "nullable": true,
+            "derived": true
+          }
+        ],
+        "relations": [
+          0
+        ],
+        "estimates": {
+          "rows": null,
+          "startupCost": null,
+          "totalCost": null,
+          "actualRows": null,
+          "actualTimeMs": null
+        },
+        "children": [
+          {
+            "type": "LogicalScan",
+            "id": 1,
+            "algebraOperator": "TableScan",
+            "label": "LogicalScan [users AS u]",
+            "table": "users",
+            "alias": "u",
+            "relation": 0,
+            "outputSchema": [
+              {
+                "name": "id",
+                "displayName": "u.id",
+                "qualifier": "u",
+                "type": "INTEGER",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 0
+              },
+              {
+                "name": "name",
+                "displayName": "u.name",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 1
+              },
+              {
+                "name": "email",
+                "displayName": "u.email",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 2
+              },
+              {
+                "name": "age",
+                "displayName": "u.age",
+                "qualifier": "u",
+                "type": "INTEGER",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 3
+              },
+              {
+                "name": "city",
+                "displayName": "u.city",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 4
+              },
+              {
+                "name": "active",
+                "displayName": "u.active",
+                "qualifier": "u",
+                "type": "BOOLEAN",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 5
+              },
+              {
+                "name": "created_at",
+                "displayName": "u.created_at",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 6
+              }
+            ],
+            "relations": [
+              0
+            ],
+            "estimates": {
+              "rows": null,
+              "startupCost": null,
+              "totalCost": null,
+              "actualRows": null,
+              "actualTimeMs": null
+            },
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "optimization": {
+    "originalPlan": {
+      "type": "LogicalProject",
+      "id": 3,
+      "algebraOperator": "Projection",
+      "label": "LogicalProject [u.city, COUNT(*)]",
+      "projections": [
+        {
+          "type": "ColumnRef",
+          "dataType": "STRING",
+          "display": "u.city",
+          "relation": 0,
+          "columnIndex": 4,
+          "column": "city",
+          "qualifier": "u",
+          "relations": [
+            0
+          ],
+          "location": {
+            "line": 1,
+            "column": 8,
+            "offset": 7,
+            "length": 6
+          }
+        },
+        {
+          "type": "Aggregate",
+          "dataType": "INTEGER",
+          "display": "COUNT(*)",
+          "function": "COUNT",
+          "countStar": true,
+          "arguments": [],
+          "relations": [],
+          "location": {
+            "line": 1,
+            "column": 16,
+            "offset": 15,
+            "length": 8
+          }
+        }
+      ],
+      "outputNames": [
+        "u.city",
+        "COUNT(*)"
+      ],
+      "outputSchema": [
+        {
+          "name": "city",
+          "displayName": "u.city",
+          "qualifier": "u",
+          "type": "STRING",
+          "nullable": true,
+          "derived": false,
+          "relation": 0,
+          "columnIndex": 4
+        },
+        {
+          "name": "COUNT(*)",
+          "displayName": "COUNT(*)",
+          "qualifier": "",
+          "type": "INTEGER",
+          "nullable": true,
+          "derived": true
+        }
+      ],
+      "relations": [
+        0
+      ],
+      "estimates": {
+        "rows": null,
+        "startupCost": null,
+        "totalCost": null,
+        "actualRows": null,
+        "actualTimeMs": null
+      },
+      "children": [
+        {
+          "type": "LogicalAggregate",
+          "id": 2,
+          "algebraOperator": "Aggregate",
+          "label": "LogicalAggregate [group: u.city; agg: COUNT(*)]",
+          "groupingKeys": [
+            {
+              "type": "ColumnRef",
+              "dataType": "STRING",
+              "display": "u.city",
+              "relation": 0,
+              "columnIndex": 4,
+              "column": "city",
+              "qualifier": "u",
+              "relations": [
+                0
+              ],
+              "location": {
+                "line": 1,
+                "column": 47,
+                "offset": 46,
+                "length": 6
+              }
+            }
+          ],
+          "aggregates": [
+            {
+              "type": "Aggregate",
+              "dataType": "INTEGER",
+              "display": "COUNT(*)",
+              "function": "COUNT",
+              "countStar": true,
+              "arguments": [],
+              "relations": [],
+              "location": {
+                "line": 1,
+                "column": 16,
+                "offset": 15,
+                "length": 8
+              }
+            }
+          ],
+          "outputSchema": [
+            {
+              "name": "city",
+              "displayName": "u.city",
+              "qualifier": "u",
+              "type": "STRING",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 4
+            },
+            {
+              "name": "COUNT(*)",
+              "displayName": "COUNT(*)",
+              "qualifier": "",
+              "type": "INTEGER",
+              "nullable": true,
+              "derived": true
+            }
+          ],
+          "relations": [
+            0
+          ],
+          "estimates": {
+            "rows": null,
+            "startupCost": null,
+            "totalCost": null,
+            "actualRows": null,
+            "actualTimeMs": null
+          },
+          "children": [
+            {
+              "type": "LogicalScan",
+              "id": 1,
+              "algebraOperator": "TableScan",
+              "label": "LogicalScan [users AS u]",
+              "table": "users",
+              "alias": "u",
+              "relation": 0,
+              "outputSchema": [
+                {
+                  "name": "id",
+                  "displayName": "u.id",
+                  "qualifier": "u",
+                  "type": "INTEGER",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 0
+                },
+                {
+                  "name": "name",
+                  "displayName": "u.name",
+                  "qualifier": "u",
+                  "type": "STRING",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 1
+                },
+                {
+                  "name": "email",
+                  "displayName": "u.email",
+                  "qualifier": "u",
+                  "type": "STRING",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 2
+                },
+                {
+                  "name": "age",
+                  "displayName": "u.age",
+                  "qualifier": "u",
+                  "type": "INTEGER",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 3
+                },
+                {
+                  "name": "city",
+                  "displayName": "u.city",
+                  "qualifier": "u",
+                  "type": "STRING",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 4
+                },
+                {
+                  "name": "active",
+                  "displayName": "u.active",
+                  "qualifier": "u",
+                  "type": "BOOLEAN",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 5
+                },
+                {
+                  "name": "created_at",
+                  "displayName": "u.created_at",
+                  "qualifier": "u",
+                  "type": "STRING",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 6
+                }
+              ],
+              "relations": [
+                0
+              ],
+              "estimates": {
+                "rows": null,
+                "startupCost": null,
+                "totalCost": null,
+                "actualRows": null,
+                "actualTimeMs": null
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    "optimizedPlan": {
+      "type": "LogicalProject",
+      "id": 3,
+      "algebraOperator": "Projection",
+      "label": "LogicalProject [u.city, COUNT(*)]",
+      "projections": [
+        {
+          "type": "ColumnRef",
+          "dataType": "STRING",
+          "display": "u.city",
+          "relation": 0,
+          "columnIndex": 4,
+          "column": "city",
+          "qualifier": "u",
+          "relations": [
+            0
+          ],
+          "location": {
+            "line": 1,
+            "column": 8,
+            "offset": 7,
+            "length": 6
+          }
+        },
+        {
+          "type": "Aggregate",
+          "dataType": "INTEGER",
+          "display": "COUNT(*)",
+          "function": "COUNT",
+          "countStar": true,
+          "arguments": [],
+          "relations": [],
+          "location": {
+            "line": 1,
+            "column": 16,
+            "offset": 15,
+            "length": 8
+          }
+        }
+      ],
+      "outputNames": [
+        "u.city",
+        "COUNT(*)"
+      ],
+      "outputSchema": [
+        {
+          "name": "city",
+          "displayName": "u.city",
+          "qualifier": "u",
+          "type": "STRING",
+          "nullable": true,
+          "derived": false,
+          "relation": 0,
+          "columnIndex": 4
+        },
+        {
+          "name": "COUNT(*)",
+          "displayName": "COUNT(*)",
+          "qualifier": "",
+          "type": "INTEGER",
+          "nullable": true,
+          "derived": true
+        }
+      ],
+      "relations": [
+        0
+      ],
+      "estimates": {
+        "rows": null,
+        "startupCost": null,
+        "totalCost": null,
+        "actualRows": null,
+        "actualTimeMs": null
+      },
+      "children": [
+        {
+          "type": "LogicalAggregate",
+          "id": 2,
+          "algebraOperator": "Aggregate",
+          "label": "LogicalAggregate [group: u.city; agg: COUNT(*)]",
+          "groupingKeys": [
+            {
+              "type": "ColumnRef",
+              "dataType": "STRING",
+              "display": "u.city",
+              "relation": 0,
+              "columnIndex": 4,
+              "column": "city",
+              "qualifier": "u",
+              "relations": [
+                0
+              ],
+              "location": {
+                "line": 1,
+                "column": 47,
+                "offset": 46,
+                "length": 6
+              }
+            }
+          ],
+          "aggregates": [
+            {
+              "type": "Aggregate",
+              "dataType": "INTEGER",
+              "display": "COUNT(*)",
+              "function": "COUNT",
+              "countStar": true,
+              "arguments": [],
+              "relations": [],
+              "location": {
+                "line": 1,
+                "column": 16,
+                "offset": 15,
+                "length": 8
+              }
+            }
+          ],
+          "outputSchema": [
+            {
+              "name": "city",
+              "displayName": "u.city",
+              "qualifier": "u",
+              "type": "STRING",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 4
+            },
+            {
+              "name": "COUNT(*)",
+              "displayName": "COUNT(*)",
+              "qualifier": "",
+              "type": "INTEGER",
+              "nullable": true,
+              "derived": true
+            }
+          ],
+          "relations": [
+            0
+          ],
+          "estimates": {
+            "rows": null,
+            "startupCost": null,
+            "totalCost": null,
+            "actualRows": null,
+            "actualTimeMs": null
+          },
+          "children": [
+            {
+              "type": "LogicalScan",
+              "id": 1,
+              "algebraOperator": "TableScan",
+              "label": "LogicalScan [users AS u]",
+              "table": "users",
+              "alias": "u",
+              "relation": 0,
+              "outputSchema": [
+                {
+                  "name": "id",
+                  "displayName": "u.id",
+                  "qualifier": "u",
+                  "type": "INTEGER",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 0
+                },
+                {
+                  "name": "name",
+                  "displayName": "u.name",
+                  "qualifier": "u",
+                  "type": "STRING",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 1
+                },
+                {
+                  "name": "email",
+                  "displayName": "u.email",
+                  "qualifier": "u",
+                  "type": "STRING",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 2
+                },
+                {
+                  "name": "age",
+                  "displayName": "u.age",
+                  "qualifier": "u",
+                  "type": "INTEGER",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 3
+                },
+                {
+                  "name": "city",
+                  "displayName": "u.city",
+                  "qualifier": "u",
+                  "type": "STRING",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 4
+                },
+                {
+                  "name": "active",
+                  "displayName": "u.active",
+                  "qualifier": "u",
+                  "type": "BOOLEAN",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 5
+                },
+                {
+                  "name": "created_at",
+                  "displayName": "u.created_at",
+                  "qualifier": "u",
+                  "type": "STRING",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 6
+                }
+              ],
+              "relations": [
+                0
+              ],
+              "estimates": {
+                "rows": null,
+                "startupCost": null,
+                "totalCost": null,
+                "actualRows": null,
+                "actualTimeMs": null
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    "events": [],
+    "summary": {
+      "passes": 1,
+      "reachedFixpoint": true,
+      "rulesApplied": [],
+      "pushed": 0,
+      "mergedIntoJoin": 0,
+      "filtersMerged": 0,
+      "columnsPruned": 0,
+      "joinsReordered": 0,
+      "blocked": 0,
+      "fellBack": false,
+      "validationErrors": [],
+      "costEstimator": "StatisticsCostEstimator (sample statistics)",
+      "costEstimatesAreReal": true
+    },
+    "trace": []
+  },
+  "optimizedPlan": {
+    "type": "LogicalProject",
+    "id": 3,
+    "algebraOperator": "Projection",
+    "label": "LogicalProject [u.city, COUNT(*)]",
+    "projections": [
+      {
+        "type": "ColumnRef",
+        "dataType": "STRING",
+        "display": "u.city",
+        "relation": 0,
+        "columnIndex": 4,
+        "column": "city",
+        "qualifier": "u",
+        "relations": [
+          0
+        ],
+        "location": {
+          "line": 1,
+          "column": 8,
+          "offset": 7,
+          "length": 6
+        }
+      },
+      {
+        "type": "Aggregate",
+        "dataType": "INTEGER",
+        "display": "COUNT(*)",
+        "function": "COUNT",
+        "countStar": true,
+        "arguments": [],
+        "relations": [],
+        "location": {
+          "line": 1,
+          "column": 16,
+          "offset": 15,
+          "length": 8
+        }
+      }
+    ],
+    "outputNames": [
+      "u.city",
+      "COUNT(*)"
+    ],
+    "outputSchema": [
+      {
+        "name": "city",
+        "displayName": "u.city",
+        "qualifier": "u",
+        "type": "STRING",
+        "nullable": true,
+        "derived": false,
+        "relation": 0,
+        "columnIndex": 4
+      },
+      {
+        "name": "COUNT(*)",
+        "displayName": "COUNT(*)",
+        "qualifier": "",
+        "type": "INTEGER",
+        "nullable": true,
+        "derived": true
+      }
+    ],
+    "relations": [
+      0
+    ],
+    "estimates": {
+      "rows": null,
+      "startupCost": null,
+      "totalCost": null,
+      "actualRows": null,
+      "actualTimeMs": null
+    },
+    "children": [
+      {
+        "type": "LogicalAggregate",
+        "id": 2,
+        "algebraOperator": "Aggregate",
+        "label": "LogicalAggregate [group: u.city; agg: COUNT(*)]",
+        "groupingKeys": [
+          {
+            "type": "ColumnRef",
+            "dataType": "STRING",
+            "display": "u.city",
+            "relation": 0,
+            "columnIndex": 4,
+            "column": "city",
+            "qualifier": "u",
+            "relations": [
+              0
+            ],
+            "location": {
+              "line": 1,
+              "column": 47,
+              "offset": 46,
+              "length": 6
+            }
+          }
+        ],
+        "aggregates": [
+          {
+            "type": "Aggregate",
+            "dataType": "INTEGER",
+            "display": "COUNT(*)",
+            "function": "COUNT",
+            "countStar": true,
+            "arguments": [],
+            "relations": [],
+            "location": {
+              "line": 1,
+              "column": 16,
+              "offset": 15,
+              "length": 8
+            }
+          }
+        ],
+        "outputSchema": [
+          {
+            "name": "city",
+            "displayName": "u.city",
+            "qualifier": "u",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 4
+          },
+          {
+            "name": "COUNT(*)",
+            "displayName": "COUNT(*)",
+            "qualifier": "",
+            "type": "INTEGER",
+            "nullable": true,
+            "derived": true
+          }
+        ],
+        "relations": [
+          0
+        ],
+        "estimates": {
+          "rows": null,
+          "startupCost": null,
+          "totalCost": null,
+          "actualRows": null,
+          "actualTimeMs": null
+        },
+        "children": [
+          {
+            "type": "LogicalScan",
+            "id": 1,
+            "algebraOperator": "TableScan",
+            "label": "LogicalScan [users AS u]",
+            "table": "users",
+            "alias": "u",
+            "relation": 0,
+            "outputSchema": [
+              {
+                "name": "id",
+                "displayName": "u.id",
+                "qualifier": "u",
+                "type": "INTEGER",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 0
+              },
+              {
+                "name": "name",
+                "displayName": "u.name",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 1
+              },
+              {
+                "name": "email",
+                "displayName": "u.email",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 2
+              },
+              {
+                "name": "age",
+                "displayName": "u.age",
+                "qualifier": "u",
+                "type": "INTEGER",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 3
+              },
+              {
+                "name": "city",
+                "displayName": "u.city",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 4
+              },
+              {
+                "name": "active",
+                "displayName": "u.active",
+                "qualifier": "u",
+                "type": "BOOLEAN",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 5
+              },
+              {
+                "name": "created_at",
+                "displayName": "u.created_at",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 6
+              }
+            ],
+            "relations": [
+              0
+            ],
+            "estimates": {
+              "rows": null,
+              "startupCost": null,
+              "totalCost": null,
+              "actualRows": null,
+              "actualTimeMs": null
+            },
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "physicalPlan": {
+    "type": "PhysicalProject",
+    "id": 3,
+    "logicalNodeId": 3,
+    "logicalOperator": "LogicalProject",
+    "label": "PhysicalProject [u.city, COUNT(*)]",
+    "projections": [
+      {
+        "type": "ColumnRef",
+        "dataType": "STRING",
+        "display": "u.city",
+        "relation": 0,
+        "columnIndex": 4,
+        "column": "city",
+        "qualifier": "u",
+        "relations": [
+          0
+        ],
+        "location": {
+          "line": 1,
+          "column": 8,
+          "offset": 7,
+          "length": 6
+        }
+      },
+      {
+        "type": "Aggregate",
+        "dataType": "INTEGER",
+        "display": "COUNT(*)",
+        "function": "COUNT",
+        "countStar": true,
+        "arguments": [],
+        "relations": [],
+        "location": {
+          "line": 1,
+          "column": 16,
+          "offset": 15,
+          "length": 8
+        }
+      }
+    ],
+    "outputNames": [
+      "u.city",
+      "COUNT(*)"
+    ],
+    "cardinality": {
+      "estimatedRows": 500,
+      "confidence": "from statistics",
+      "derivation": "groups = 500 (capped at the input's 100000 rows) = 500"
+    },
+    "cost": {
+      "startupCost": 3005,
+      "totalCost": 3006.25,
+      "units": "cost units (internal to this model; not time, not comparable across systems)"
+    },
+    "operatorOnlyCost": 1.25,
+    "costBreakdown": [
+      {
+        "label": "child",
+        "value": 3005,
+        "formula": "cost of the input"
+      },
+      {
+        "label": "tuple construction",
+        "value": 1.25,
+        "formula": "500 rows x 0.0025 per row"
+      }
+    ],
+    "rejectedAlternatives": [],
+    "outputSchema": [
+      {
+        "name": "city",
+        "displayName": "u.city",
+        "qualifier": "u",
+        "type": "STRING",
+        "nullable": true,
+        "derived": false,
+        "relation": 0,
+        "columnIndex": 4
+      },
+      {
+        "name": "COUNT(*)",
+        "displayName": "COUNT(*)",
+        "qualifier": "",
+        "type": "INTEGER",
+        "nullable": true,
+        "derived": true
+      }
+    ],
+    "relations": [
+      0
+    ],
+    "children": [
+      {
+        "type": "PhysicalAggregate",
+        "id": 2,
+        "logicalNodeId": 2,
+        "logicalOperator": "LogicalAggregate",
+        "label": "PhysicalAggregate [group by u.city; 1 aggregate]",
+        "groupingKeys": [
+          {
+            "type": "ColumnRef",
+            "dataType": "STRING",
+            "display": "u.city",
+            "relation": 0,
+            "columnIndex": 4,
+            "column": "city",
+            "qualifier": "u",
+            "relations": [
+              0
+            ],
+            "location": {
+              "line": 1,
+              "column": 47,
+              "offset": 46,
+              "length": 6
+            }
+          }
+        ],
+        "aggregates": [
+          {
+            "type": "Aggregate",
+            "dataType": "INTEGER",
+            "display": "COUNT(*)",
+            "function": "COUNT",
+            "countStar": true,
+            "arguments": [],
+            "relations": [],
+            "location": {
+              "line": 1,
+              "column": 16,
+              "offset": 15,
+              "length": 8
+            }
+          }
+        ],
+        "cardinality": {
+          "estimatedRows": 500,
+          "confidence": "from statistics",
+          "derivation": "groups = 500 (capped at the input's 100000 rows) = 500"
+        },
+        "cost": {
+          "startupCost": 3005,
+          "totalCost": 3005,
+          "units": "cost units (internal to this model; not time, not comparable across systems)"
+        },
+        "operatorOnlyCost": 1005,
+        "costBreakdown": [
+          {
+            "label": "child",
+            "value": 2000,
+            "formula": "cost of the input"
+          },
+          {
+            "label": "aggregation",
+            "value": 1000,
+            "formula": "100000 rows x 0.01 per row"
+          },
+          {
+            "label": "group output",
+            "value": 5,
+            "formula": "500 groups x 0.01 per group"
+          },
+          {
+            "label": "(blocking)",
+            "value": 0,
+            "formula": "startup equals total: no group is complete until the input is exhausted"
+          }
+        ],
+        "rejectedAlternatives": [],
+        "outputSchema": [
+          {
+            "name": "city",
+            "displayName": "u.city",
+            "qualifier": "u",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 4
+          },
+          {
+            "name": "COUNT(*)",
+            "displayName": "COUNT(*)",
+            "qualifier": "",
+            "type": "INTEGER",
+            "nullable": true,
+            "derived": true
+          }
+        ],
+        "relations": [
+          0
+        ],
+        "children": [
+          {
+            "type": "PhysicalSeqScan",
+            "id": 1,
+            "logicalNodeId": 1,
+            "logicalOperator": "LogicalScan",
+            "label": "PhysicalSeqScan [users AS u]",
+            "table": "users",
+            "alias": "u",
+            "relation": 0,
+            "pageCount": 1000,
+            "cardinality": {
+              "estimatedRows": 100000,
+              "confidence": "from statistics",
+              "derivation": "rowCount(users) = 100000"
+            },
+            "cost": {
+              "startupCost": 0,
+              "totalCost": 2000,
+              "units": "cost units (internal to this model; not time, not comparable across systems)"
+            },
+            "operatorOnlyCost": 2000,
+            "costBreakdown": [
+              {
+                "label": "page I/O",
+                "value": 1000,
+                "formula": "1000 pages x 1 per page"
+              },
+              {
+                "label": "tuple CPU",
+                "value": 1000,
+                "formula": "100000 rows x 0.01 per row"
+              }
+            ],
+            "rejectedAlternatives": [],
+            "outputSchema": [
+              {
+                "name": "id",
+                "displayName": "u.id",
+                "qualifier": "u",
+                "type": "INTEGER",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 0
+              },
+              {
+                "name": "name",
+                "displayName": "u.name",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 1
+              },
+              {
+                "name": "email",
+                "displayName": "u.email",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 2
+              },
+              {
+                "name": "age",
+                "displayName": "u.age",
+                "qualifier": "u",
+                "type": "INTEGER",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 3
+              },
+              {
+                "name": "city",
+                "displayName": "u.city",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 4
+              },
+              {
+                "name": "active",
+                "displayName": "u.active",
+                "qualifier": "u",
+                "type": "BOOLEAN",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 5
+              },
+              {
+                "name": "created_at",
+                "displayName": "u.created_at",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 6
+              }
+            ],
+            "relations": [
+              0
+            ],
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "physicalOperatorSelection": [],
+  "costSummary": {
+    "estimatedRows": 500,
+    "estimatedTotalCost": 3006.25,
+    "estimatedStartupCost": 3005,
+    "confidence": "from statistics",
+    "anyDefaultedEstimate": false,
+    "statisticsSource": "sample statistics",
+    "usingSampleStatistics": true,
+    "costUnits": "Internal cost units. Not milliseconds, not I/O operations, and not comparable with any other system's cost numbers. Nothing was executed.",
+    "logicalNodeCount": 3,
+    "physicalNodeCount": 3
+  },
+  "warnings": [
+    "No statistics were supplied, so the built-in sample statistics were used. The costs describe the fixture database, not yours."
+  ],
+  "success": true
+}

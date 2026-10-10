@@ -1,0 +1,32 @@
+{
+  "contractVersion": 1,
+  "engineVersion": "0.7.0",
+  "sql": "SELECT u.name FROM users u LEFT JOIN orders o ON u.id = o.user_id",
+  "statementKind": "SELECT",
+  "executesQuery": false,
+  "success": false,
+  "error": {
+    "type": "ParseError",
+    "message": "Unexpected identifier 'LEFT' after end of statement",
+    "line": 1,
+    "column": 28,
+    "offset": 27,
+    "length": 4,
+    "expected": "end of input or ';'",
+    "found": "identifier 'LEFT'"
+  },
+  "diagnostics": [
+    {
+      "stage": "parser",
+      "type": "ParseError",
+      "message": "Unexpected identifier 'LEFT' after end of statement",
+      "line": 1,
+      "column": 28,
+      "offset": 27,
+      "length": 4,
+      "expected": "end of input or ';'",
+      "found": "identifier 'LEFT'",
+      "rendered": "Parse error at line 1, column 28:\nUnexpected identifier 'LEFT' after end of statement.\n  SELECT u.name FROM users u LEFT JOIN orders o ON u.id = o.user_id\n                             ^^^^\n"
+    }
+  ]
+}

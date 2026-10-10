@@ -70,6 +70,40 @@ PhysicalPlanner::Result PhysicalPlanner::plan(const PlanNode& root) {
 
 // ------------------------------------------------------------------ build ----
 
+namespace {
+
+/// The one physical operator that implements a given logical operator.
+///
+/// Every logical operator except a join has exactly one implementation, which is why
+/// this is a total function rather than a candidate generator — `buildJoin` handles the
+/// one case where there is a choice to make.
+///
+/// Written as a switch that RETURNS from each case rather than assigning to a local.
+/// The assigning form was equivalent and warned: a `switch` over an enum can, in
+/// principle, receive a value outside the enumerators, so GCC could not prove the
+/// local was initialized and reported `'type' may be used uninitialized` on a clean
+/// build. Returning leaves nothing to be uninitialized. Exhaustiveness is still
+/// enforced by `-Werror=switch`, so adding a logical operator without handling it here
+/// remains a compile error.
+PhysicalOperatorType soleImplementationOf(LogicalOperatorType op) {
+    switch (op) {
+        case LogicalOperatorType::LogicalScan:      return PhysicalOperatorType::PhysicalSeqScan;
+        case LogicalOperatorType::LogicalFilter:    return PhysicalOperatorType::PhysicalFilter;
+        case LogicalOperatorType::LogicalProject:   return PhysicalOperatorType::PhysicalProject;
+        case LogicalOperatorType::LogicalAggregate: return PhysicalOperatorType::PhysicalAggregate;
+        case LogicalOperatorType::LogicalSort:      return PhysicalOperatorType::PhysicalSort;
+        case LogicalOperatorType::LogicalLimit:     return PhysicalOperatorType::PhysicalLimit;
+        // Unreachable: a join is routed to buildJoin before this is called. Named
+        // anyway, because -Werror=switch requires every enumerator.
+        case LogicalOperatorType::LogicalJoin:      return PhysicalOperatorType::PhysicalHashJoin;
+    }
+    // Only reachable if a value outside the enumerators was cast in, which is already
+    // undefined behaviour. A defined answer beats falling off the end of the function.
+    return PhysicalOperatorType::PhysicalSeqScan;
+}
+
+}  // namespace
+
 PhysicalNodePtr PhysicalPlanner::build(const PlanNode& node, Result& result) {
     const CardinalityEstimator& card = estimator_.cardinality();
     const CostModel&            model = estimator_.costModel();
@@ -84,18 +118,7 @@ PhysicalNodePtr PhysicalPlanner::build(const PlanNode& node, Result& result) {
         return buildJoin(node, std::move(children[0]), std::move(children[1]), result);
     }
 
-    PhysicalOperatorType type;
-    switch (node.op) {
-        case LogicalOperatorType::LogicalScan:      type = PhysicalOperatorType::PhysicalSeqScan; break;
-        case LogicalOperatorType::LogicalFilter:    type = PhysicalOperatorType::PhysicalFilter; break;
-        case LogicalOperatorType::LogicalProject:   type = PhysicalOperatorType::PhysicalProject; break;
-        case LogicalOperatorType::LogicalAggregate: type = PhysicalOperatorType::PhysicalAggregate; break;
-        case LogicalOperatorType::LogicalSort:      type = PhysicalOperatorType::PhysicalSort; break;
-        case LogicalOperatorType::LogicalLimit:     type = PhysicalOperatorType::PhysicalLimit; break;
-        case LogicalOperatorType::LogicalJoin:      type = PhysicalOperatorType::PhysicalHashJoin; break;
-    }
-
-    auto out = std::make_unique<PhysicalNode>(type);
+    auto out = std::make_unique<PhysicalNode>(soleImplementationOf(node.op));
     out->id           = nextId_++;
     out->logicalId    = node.id;
     out->outputSchema = node.outputSchema;
@@ -103,7 +126,9 @@ PhysicalNodePtr PhysicalPlanner::build(const PlanNode& node, Result& result) {
 
     CostModel::Costed costed;
 
-    switch (type) {
+    // `out->op` rather than a local: the node already records which operator it is,
+    // and reading it back keeps the two from drifting apart.
+    switch (out->op) {
         case PhysicalOperatorType::PhysicalSeqScan: {
             out->tableName = node.tableName;
             out->alias     = node.alias;

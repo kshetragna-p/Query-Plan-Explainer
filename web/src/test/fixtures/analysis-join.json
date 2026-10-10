@@ -1,0 +1,4583 @@
+{
+  "contractVersion": 1,
+  "engineVersion": "0.7.0",
+  "sql": "SELECT u.name, o.amount FROM users u JOIN orders o ON u.id = o.user_id WHERE u.age > 25 AND o.amount > 100",
+  "statementKind": "SELECT",
+  "executesQuery": false,
+  "ast": {
+    "type": "SelectStatement",
+    "selectAll": false,
+    "select": [
+      {
+        "type": "SelectItem",
+        "expression": {
+          "type": "ColumnRef",
+          "table": "u",
+          "column": "name",
+          "location": {
+            "line": 1,
+            "column": 8,
+            "offset": 7,
+            "length": 6
+          }
+        },
+        "alias": null
+      },
+      {
+        "type": "SelectItem",
+        "expression": {
+          "type": "ColumnRef",
+          "table": "o",
+          "column": "amount",
+          "location": {
+            "line": 1,
+            "column": 16,
+            "offset": 15,
+            "length": 8
+          }
+        },
+        "alias": null
+      }
+    ],
+    "from": {
+      "type": "Table",
+      "name": "users",
+      "alias": "u"
+    },
+    "joins": [
+      {
+        "type": "Join",
+        "joinType": "INNER",
+        "table": {
+          "type": "Table",
+          "name": "orders",
+          "alias": "o"
+        },
+        "on": {
+          "type": "BinaryExpression",
+          "operator": "Equal",
+          "symbol": "=",
+          "left": {
+            "type": "ColumnRef",
+            "table": "u",
+            "column": "id",
+            "location": {
+              "line": 1,
+              "column": 55,
+              "offset": 54,
+              "length": 4
+            }
+          },
+          "right": {
+            "type": "ColumnRef",
+            "table": "o",
+            "column": "user_id",
+            "location": {
+              "line": 1,
+              "column": 62,
+              "offset": 61,
+              "length": 9
+            }
+          },
+          "location": {
+            "line": 1,
+            "column": 55,
+            "offset": 54,
+            "length": 16
+          }
+        }
+      }
+    ],
+    "where": {
+      "type": "BinaryExpression",
+      "operator": "And",
+      "symbol": "AND",
+      "left": {
+        "type": "BinaryExpression",
+        "operator": "Greater",
+        "symbol": ">",
+        "left": {
+          "type": "ColumnRef",
+          "table": "u",
+          "column": "age",
+          "location": {
+            "line": 1,
+            "column": 78,
+            "offset": 77,
+            "length": 5
+          }
+        },
+        "right": {
+          "type": "Literal",
+          "literalType": "Integer",
+          "value": 25,
+          "location": {
+            "line": 1,
+            "column": 86,
+            "offset": 85,
+            "length": 2
+          }
+        },
+        "location": {
+          "line": 1,
+          "column": 78,
+          "offset": 77,
+          "length": 10
+        }
+      },
+      "right": {
+        "type": "BinaryExpression",
+        "operator": "Greater",
+        "symbol": ">",
+        "left": {
+          "type": "ColumnRef",
+          "table": "o",
+          "column": "amount",
+          "location": {
+            "line": 1,
+            "column": 93,
+            "offset": 92,
+            "length": 8
+          }
+        },
+        "right": {
+          "type": "Literal",
+          "literalType": "Integer",
+          "value": 100,
+          "location": {
+            "line": 1,
+            "column": 104,
+            "offset": 103,
+            "length": 3
+          }
+        },
+        "location": {
+          "line": 1,
+          "column": 93,
+          "offset": 92,
+          "length": 14
+        }
+      },
+      "location": {
+        "line": 1,
+        "column": 78,
+        "offset": 77,
+        "length": 29
+      }
+    },
+    "groupBy": [],
+    "orderBy": [],
+    "limit": null
+  },
+  "relationalAlgebra": {
+    "notation": "π_{u.name, o.amount}(σ_{((u.age > 25) AND (o.amount > 100))}((users AS u ⋈_{(u.id = o.user_id)} orders AS o)))",
+    "tree": "π [u.name, o.amount]\n└── σ [((u.age > 25) AND (o.amount > 100))]\n    └── ⋈ [INNER, (u.id = o.user_id)]\n        ├── users AS u\n        └── orders AS o\n",
+    "expression": {
+      "type": "Projection",
+      "symbol": "π",
+      "projections": [
+        {
+          "type": "ColumnRef",
+          "dataType": "STRING",
+          "display": "u.name",
+          "relation": 0,
+          "columnIndex": 1,
+          "column": "name",
+          "qualifier": "u",
+          "relations": [
+            0
+          ],
+          "location": {
+            "line": 1,
+            "column": 8,
+            "offset": 7,
+            "length": 6
+          }
+        },
+        {
+          "type": "ColumnRef",
+          "dataType": "FLOAT",
+          "display": "o.amount",
+          "relation": 1,
+          "columnIndex": 2,
+          "column": "amount",
+          "qualifier": "o",
+          "relations": [
+            1
+          ],
+          "location": {
+            "line": 1,
+            "column": 16,
+            "offset": 15,
+            "length": 8
+          }
+        }
+      ],
+      "outputNames": [
+        "u.name",
+        "o.amount"
+      ],
+      "children": [
+        {
+          "type": "Selection",
+          "symbol": "σ",
+          "predicate": {
+            "type": "BinaryExpression",
+            "dataType": "BOOLEAN",
+            "display": "((u.age > 25) AND (o.amount > 100))",
+            "operator": "And",
+            "symbol": "AND",
+            "left": {
+              "type": "BinaryExpression",
+              "dataType": "BOOLEAN",
+              "display": "(u.age > 25)",
+              "operator": "Greater",
+              "symbol": ">",
+              "left": {
+                "type": "ColumnRef",
+                "dataType": "INTEGER",
+                "display": "u.age",
+                "relation": 0,
+                "columnIndex": 3,
+                "column": "age",
+                "qualifier": "u",
+                "relations": [
+                  0
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 78,
+                  "offset": 77,
+                  "length": 5
+                }
+              },
+              "right": {
+                "type": "Literal",
+                "dataType": "INTEGER",
+                "display": "25",
+                "literalType": "Integer",
+                "value": 25,
+                "relations": [],
+                "location": {
+                  "line": 1,
+                  "column": 86,
+                  "offset": 85,
+                  "length": 2
+                }
+              },
+              "relations": [
+                0
+              ],
+              "location": {
+                "line": 1,
+                "column": 78,
+                "offset": 77,
+                "length": 10
+              }
+            },
+            "right": {
+              "type": "BinaryExpression",
+              "dataType": "BOOLEAN",
+              "display": "(o.amount > 100)",
+              "operator": "Greater",
+              "symbol": ">",
+              "left": {
+                "type": "ColumnRef",
+                "dataType": "FLOAT",
+                "display": "o.amount",
+                "relation": 1,
+                "columnIndex": 2,
+                "column": "amount",
+                "qualifier": "o",
+                "relations": [
+                  1
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 93,
+                  "offset": 92,
+                  "length": 8
+                }
+              },
+              "right": {
+                "type": "Literal",
+                "dataType": "INTEGER",
+                "display": "100",
+                "literalType": "Integer",
+                "value": 100,
+                "relations": [],
+                "location": {
+                  "line": 1,
+                  "column": 104,
+                  "offset": 103,
+                  "length": 3
+                }
+              },
+              "relations": [
+                1
+              ],
+              "location": {
+                "line": 1,
+                "column": 93,
+                "offset": 92,
+                "length": 14
+              }
+            },
+            "relations": [
+              0,
+              1
+            ],
+            "location": {
+              "line": 1,
+              "column": 78,
+              "offset": 77,
+              "length": 29
+            }
+          },
+          "children": [
+            {
+              "type": "Join",
+              "symbol": "⋈",
+              "joinType": "INNER",
+              "condition": {
+                "type": "BinaryExpression",
+                "dataType": "BOOLEAN",
+                "display": "(u.id = o.user_id)",
+                "operator": "Equal",
+                "symbol": "=",
+                "left": {
+                  "type": "ColumnRef",
+                  "dataType": "INTEGER",
+                  "display": "u.id",
+                  "relation": 0,
+                  "columnIndex": 0,
+                  "column": "id",
+                  "qualifier": "u",
+                  "relations": [
+                    0
+                  ],
+                  "location": {
+                    "line": 1,
+                    "column": 55,
+                    "offset": 54,
+                    "length": 4
+                  }
+                },
+                "right": {
+                  "type": "ColumnRef",
+                  "dataType": "INTEGER",
+                  "display": "o.user_id",
+                  "relation": 1,
+                  "columnIndex": 1,
+                  "column": "user_id",
+                  "qualifier": "o",
+                  "relations": [
+                    1
+                  ],
+                  "location": {
+                    "line": 1,
+                    "column": 62,
+                    "offset": 61,
+                    "length": 9
+                  }
+                },
+                "relations": [
+                  0,
+                  1
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 55,
+                  "offset": 54,
+                  "length": 16
+                }
+              },
+              "children": [
+                {
+                  "type": "TableScan",
+                  "symbol": "",
+                  "table": "users",
+                  "alias": "u",
+                  "relation": 0,
+                  "children": []
+                },
+                {
+                  "type": "TableScan",
+                  "symbol": "",
+                  "table": "orders",
+                  "alias": "o",
+                  "relation": 1,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "logicalPlan": {
+    "type": "LogicalProject",
+    "id": 5,
+    "algebraOperator": "Projection",
+    "label": "LogicalProject [u.name, o.amount]",
+    "projections": [
+      {
+        "type": "ColumnRef",
+        "dataType": "STRING",
+        "display": "u.name",
+        "relation": 0,
+        "columnIndex": 1,
+        "column": "name",
+        "qualifier": "u",
+        "relations": [
+          0
+        ],
+        "location": {
+          "line": 1,
+          "column": 8,
+          "offset": 7,
+          "length": 6
+        }
+      },
+      {
+        "type": "ColumnRef",
+        "dataType": "FLOAT",
+        "display": "o.amount",
+        "relation": 1,
+        "columnIndex": 2,
+        "column": "amount",
+        "qualifier": "o",
+        "relations": [
+          1
+        ],
+        "location": {
+          "line": 1,
+          "column": 16,
+          "offset": 15,
+          "length": 8
+        }
+      }
+    ],
+    "outputNames": [
+      "u.name",
+      "o.amount"
+    ],
+    "outputSchema": [
+      {
+        "name": "name",
+        "displayName": "u.name",
+        "qualifier": "u",
+        "type": "STRING",
+        "nullable": true,
+        "derived": false,
+        "relation": 0,
+        "columnIndex": 1
+      },
+      {
+        "name": "amount",
+        "displayName": "o.amount",
+        "qualifier": "o",
+        "type": "FLOAT",
+        "nullable": true,
+        "derived": false,
+        "relation": 1,
+        "columnIndex": 2
+      }
+    ],
+    "relations": [
+      0,
+      1
+    ],
+    "estimates": {
+      "rows": null,
+      "startupCost": null,
+      "totalCost": null,
+      "actualRows": null,
+      "actualTimeMs": null
+    },
+    "children": [
+      {
+        "type": "LogicalFilter",
+        "id": 4,
+        "algebraOperator": "Selection",
+        "label": "LogicalFilter [((u.age > 25) AND (o.amount > 100))]",
+        "predicate": {
+          "type": "BinaryExpression",
+          "dataType": "BOOLEAN",
+          "display": "((u.age > 25) AND (o.amount > 100))",
+          "operator": "And",
+          "symbol": "AND",
+          "left": {
+            "type": "BinaryExpression",
+            "dataType": "BOOLEAN",
+            "display": "(u.age > 25)",
+            "operator": "Greater",
+            "symbol": ">",
+            "left": {
+              "type": "ColumnRef",
+              "dataType": "INTEGER",
+              "display": "u.age",
+              "relation": 0,
+              "columnIndex": 3,
+              "column": "age",
+              "qualifier": "u",
+              "relations": [
+                0
+              ],
+              "location": {
+                "line": 1,
+                "column": 78,
+                "offset": 77,
+                "length": 5
+              }
+            },
+            "right": {
+              "type": "Literal",
+              "dataType": "INTEGER",
+              "display": "25",
+              "literalType": "Integer",
+              "value": 25,
+              "relations": [],
+              "location": {
+                "line": 1,
+                "column": 86,
+                "offset": 85,
+                "length": 2
+              }
+            },
+            "relations": [
+              0
+            ],
+            "location": {
+              "line": 1,
+              "column": 78,
+              "offset": 77,
+              "length": 10
+            }
+          },
+          "right": {
+            "type": "BinaryExpression",
+            "dataType": "BOOLEAN",
+            "display": "(o.amount > 100)",
+            "operator": "Greater",
+            "symbol": ">",
+            "left": {
+              "type": "ColumnRef",
+              "dataType": "FLOAT",
+              "display": "o.amount",
+              "relation": 1,
+              "columnIndex": 2,
+              "column": "amount",
+              "qualifier": "o",
+              "relations": [
+                1
+              ],
+              "location": {
+                "line": 1,
+                "column": 93,
+                "offset": 92,
+                "length": 8
+              }
+            },
+            "right": {
+              "type": "Literal",
+              "dataType": "INTEGER",
+              "display": "100",
+              "literalType": "Integer",
+              "value": 100,
+              "relations": [],
+              "location": {
+                "line": 1,
+                "column": 104,
+                "offset": 103,
+                "length": 3
+              }
+            },
+            "relations": [
+              1
+            ],
+            "location": {
+              "line": 1,
+              "column": 93,
+              "offset": 92,
+              "length": 14
+            }
+          },
+          "relations": [
+            0,
+            1
+          ],
+          "location": {
+            "line": 1,
+            "column": 78,
+            "offset": 77,
+            "length": 29
+          }
+        },
+        "outputSchema": [
+          {
+            "name": "id",
+            "displayName": "u.id",
+            "qualifier": "u",
+            "type": "INTEGER",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 0
+          },
+          {
+            "name": "name",
+            "displayName": "u.name",
+            "qualifier": "u",
+            "type": "STRING",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 1
+          },
+          {
+            "name": "email",
+            "displayName": "u.email",
+            "qualifier": "u",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 2
+          },
+          {
+            "name": "age",
+            "displayName": "u.age",
+            "qualifier": "u",
+            "type": "INTEGER",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 3
+          },
+          {
+            "name": "city",
+            "displayName": "u.city",
+            "qualifier": "u",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 4
+          },
+          {
+            "name": "active",
+            "displayName": "u.active",
+            "qualifier": "u",
+            "type": "BOOLEAN",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 5
+          },
+          {
+            "name": "created_at",
+            "displayName": "u.created_at",
+            "qualifier": "u",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 6
+          },
+          {
+            "name": "id",
+            "displayName": "o.id",
+            "qualifier": "o",
+            "type": "INTEGER",
+            "nullable": false,
+            "derived": false,
+            "relation": 1,
+            "columnIndex": 0
+          },
+          {
+            "name": "user_id",
+            "displayName": "o.user_id",
+            "qualifier": "o",
+            "type": "INTEGER",
+            "nullable": false,
+            "derived": false,
+            "relation": 1,
+            "columnIndex": 1
+          },
+          {
+            "name": "amount",
+            "displayName": "o.amount",
+            "qualifier": "o",
+            "type": "FLOAT",
+            "nullable": false,
+            "derived": false,
+            "relation": 1,
+            "columnIndex": 2
+          },
+          {
+            "name": "status",
+            "displayName": "o.status",
+            "qualifier": "o",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 1,
+            "columnIndex": 3
+          },
+          {
+            "name": "created_at",
+            "displayName": "o.created_at",
+            "qualifier": "o",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 1,
+            "columnIndex": 4
+          },
+          {
+            "name": "product_id",
+            "displayName": "o.product_id",
+            "qualifier": "o",
+            "type": "INTEGER",
+            "nullable": false,
+            "derived": false,
+            "relation": 1,
+            "columnIndex": 5
+          }
+        ],
+        "relations": [
+          0,
+          1
+        ],
+        "estimates": {
+          "rows": null,
+          "startupCost": null,
+          "totalCost": null,
+          "actualRows": null,
+          "actualTimeMs": null
+        },
+        "children": [
+          {
+            "type": "LogicalJoin",
+            "id": 3,
+            "algebraOperator": "Join",
+            "label": "LogicalJoin [INNER, (u.id = o.user_id)]",
+            "joinType": "INNER",
+            "condition": {
+              "type": "BinaryExpression",
+              "dataType": "BOOLEAN",
+              "display": "(u.id = o.user_id)",
+              "operator": "Equal",
+              "symbol": "=",
+              "left": {
+                "type": "ColumnRef",
+                "dataType": "INTEGER",
+                "display": "u.id",
+                "relation": 0,
+                "columnIndex": 0,
+                "column": "id",
+                "qualifier": "u",
+                "relations": [
+                  0
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 55,
+                  "offset": 54,
+                  "length": 4
+                }
+              },
+              "right": {
+                "type": "ColumnRef",
+                "dataType": "INTEGER",
+                "display": "o.user_id",
+                "relation": 1,
+                "columnIndex": 1,
+                "column": "user_id",
+                "qualifier": "o",
+                "relations": [
+                  1
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 62,
+                  "offset": 61,
+                  "length": 9
+                }
+              },
+              "relations": [
+                0,
+                1
+              ],
+              "location": {
+                "line": 1,
+                "column": 55,
+                "offset": 54,
+                "length": 16
+              }
+            },
+            "outputSchema": [
+              {
+                "name": "id",
+                "displayName": "u.id",
+                "qualifier": "u",
+                "type": "INTEGER",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 0
+              },
+              {
+                "name": "name",
+                "displayName": "u.name",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 1
+              },
+              {
+                "name": "email",
+                "displayName": "u.email",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 2
+              },
+              {
+                "name": "age",
+                "displayName": "u.age",
+                "qualifier": "u",
+                "type": "INTEGER",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 3
+              },
+              {
+                "name": "city",
+                "displayName": "u.city",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 4
+              },
+              {
+                "name": "active",
+                "displayName": "u.active",
+                "qualifier": "u",
+                "type": "BOOLEAN",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 5
+              },
+              {
+                "name": "created_at",
+                "displayName": "u.created_at",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 6
+              },
+              {
+                "name": "id",
+                "displayName": "o.id",
+                "qualifier": "o",
+                "type": "INTEGER",
+                "nullable": false,
+                "derived": false,
+                "relation": 1,
+                "columnIndex": 0
+              },
+              {
+                "name": "user_id",
+                "displayName": "o.user_id",
+                "qualifier": "o",
+                "type": "INTEGER",
+                "nullable": false,
+                "derived": false,
+                "relation": 1,
+                "columnIndex": 1
+              },
+              {
+                "name": "amount",
+                "displayName": "o.amount",
+                "qualifier": "o",
+                "type": "FLOAT",
+                "nullable": false,
+                "derived": false,
+                "relation": 1,
+                "columnIndex": 2
+              },
+              {
+                "name": "status",
+                "displayName": "o.status",
+                "qualifier": "o",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 1,
+                "columnIndex": 3
+              },
+              {
+                "name": "created_at",
+                "displayName": "o.created_at",
+                "qualifier": "o",
+                "type": "STRING",
+                "nullable": true,
+                "derived": false,
+                "relation": 1,
+                "columnIndex": 4
+              },
+              {
+                "name": "product_id",
+                "displayName": "o.product_id",
+                "qualifier": "o",
+                "type": "INTEGER",
+                "nullable": false,
+                "derived": false,
+                "relation": 1,
+                "columnIndex": 5
+              }
+            ],
+            "relations": [
+              0,
+              1
+            ],
+            "estimates": {
+              "rows": null,
+              "startupCost": null,
+              "totalCost": null,
+              "actualRows": null,
+              "actualTimeMs": null
+            },
+            "children": [
+              {
+                "type": "LogicalScan",
+                "id": 1,
+                "algebraOperator": "TableScan",
+                "label": "LogicalScan [users AS u]",
+                "table": "users",
+                "alias": "u",
+                "relation": 0,
+                "outputSchema": [
+                  {
+                    "name": "id",
+                    "displayName": "u.id",
+                    "qualifier": "u",
+                    "type": "INTEGER",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 0
+                  },
+                  {
+                    "name": "name",
+                    "displayName": "u.name",
+                    "qualifier": "u",
+                    "type": "STRING",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 1
+                  },
+                  {
+                    "name": "email",
+                    "displayName": "u.email",
+                    "qualifier": "u",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 2
+                  },
+                  {
+                    "name": "age",
+                    "displayName": "u.age",
+                    "qualifier": "u",
+                    "type": "INTEGER",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 3
+                  },
+                  {
+                    "name": "city",
+                    "displayName": "u.city",
+                    "qualifier": "u",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 4
+                  },
+                  {
+                    "name": "active",
+                    "displayName": "u.active",
+                    "qualifier": "u",
+                    "type": "BOOLEAN",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 5
+                  },
+                  {
+                    "name": "created_at",
+                    "displayName": "u.created_at",
+                    "qualifier": "u",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 6
+                  }
+                ],
+                "relations": [
+                  0
+                ],
+                "estimates": {
+                  "rows": null,
+                  "startupCost": null,
+                  "totalCost": null,
+                  "actualRows": null,
+                  "actualTimeMs": null
+                },
+                "children": []
+              },
+              {
+                "type": "LogicalScan",
+                "id": 2,
+                "algebraOperator": "TableScan",
+                "label": "LogicalScan [orders AS o]",
+                "table": "orders",
+                "alias": "o",
+                "relation": 1,
+                "outputSchema": [
+                  {
+                    "name": "id",
+                    "displayName": "o.id",
+                    "qualifier": "o",
+                    "type": "INTEGER",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 0
+                  },
+                  {
+                    "name": "user_id",
+                    "displayName": "o.user_id",
+                    "qualifier": "o",
+                    "type": "INTEGER",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 1
+                  },
+                  {
+                    "name": "amount",
+                    "displayName": "o.amount",
+                    "qualifier": "o",
+                    "type": "FLOAT",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 2
+                  },
+                  {
+                    "name": "status",
+                    "displayName": "o.status",
+                    "qualifier": "o",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 3
+                  },
+                  {
+                    "name": "created_at",
+                    "displayName": "o.created_at",
+                    "qualifier": "o",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 4
+                  },
+                  {
+                    "name": "product_id",
+                    "displayName": "o.product_id",
+                    "qualifier": "o",
+                    "type": "INTEGER",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 5
+                  }
+                ],
+                "relations": [
+                  1
+                ],
+                "estimates": {
+                  "rows": null,
+                  "startupCost": null,
+                  "totalCost": null,
+                  "actualRows": null,
+                  "actualTimeMs": null
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "optimization": {
+    "originalPlan": {
+      "type": "LogicalProject",
+      "id": 5,
+      "algebraOperator": "Projection",
+      "label": "LogicalProject [u.name, o.amount]",
+      "projections": [
+        {
+          "type": "ColumnRef",
+          "dataType": "STRING",
+          "display": "u.name",
+          "relation": 0,
+          "columnIndex": 1,
+          "column": "name",
+          "qualifier": "u",
+          "relations": [
+            0
+          ],
+          "location": {
+            "line": 1,
+            "column": 8,
+            "offset": 7,
+            "length": 6
+          }
+        },
+        {
+          "type": "ColumnRef",
+          "dataType": "FLOAT",
+          "display": "o.amount",
+          "relation": 1,
+          "columnIndex": 2,
+          "column": "amount",
+          "qualifier": "o",
+          "relations": [
+            1
+          ],
+          "location": {
+            "line": 1,
+            "column": 16,
+            "offset": 15,
+            "length": 8
+          }
+        }
+      ],
+      "outputNames": [
+        "u.name",
+        "o.amount"
+      ],
+      "outputSchema": [
+        {
+          "name": "name",
+          "displayName": "u.name",
+          "qualifier": "u",
+          "type": "STRING",
+          "nullable": true,
+          "derived": false,
+          "relation": 0,
+          "columnIndex": 1
+        },
+        {
+          "name": "amount",
+          "displayName": "o.amount",
+          "qualifier": "o",
+          "type": "FLOAT",
+          "nullable": true,
+          "derived": false,
+          "relation": 1,
+          "columnIndex": 2
+        }
+      ],
+      "relations": [
+        0,
+        1
+      ],
+      "estimates": {
+        "rows": null,
+        "startupCost": null,
+        "totalCost": null,
+        "actualRows": null,
+        "actualTimeMs": null
+      },
+      "children": [
+        {
+          "type": "LogicalFilter",
+          "id": 4,
+          "algebraOperator": "Selection",
+          "label": "LogicalFilter [((u.age > 25) AND (o.amount > 100))]",
+          "predicate": {
+            "type": "BinaryExpression",
+            "dataType": "BOOLEAN",
+            "display": "((u.age > 25) AND (o.amount > 100))",
+            "operator": "And",
+            "symbol": "AND",
+            "left": {
+              "type": "BinaryExpression",
+              "dataType": "BOOLEAN",
+              "display": "(u.age > 25)",
+              "operator": "Greater",
+              "symbol": ">",
+              "left": {
+                "type": "ColumnRef",
+                "dataType": "INTEGER",
+                "display": "u.age",
+                "relation": 0,
+                "columnIndex": 3,
+                "column": "age",
+                "qualifier": "u",
+                "relations": [
+                  0
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 78,
+                  "offset": 77,
+                  "length": 5
+                }
+              },
+              "right": {
+                "type": "Literal",
+                "dataType": "INTEGER",
+                "display": "25",
+                "literalType": "Integer",
+                "value": 25,
+                "relations": [],
+                "location": {
+                  "line": 1,
+                  "column": 86,
+                  "offset": 85,
+                  "length": 2
+                }
+              },
+              "relations": [
+                0
+              ],
+              "location": {
+                "line": 1,
+                "column": 78,
+                "offset": 77,
+                "length": 10
+              }
+            },
+            "right": {
+              "type": "BinaryExpression",
+              "dataType": "BOOLEAN",
+              "display": "(o.amount > 100)",
+              "operator": "Greater",
+              "symbol": ">",
+              "left": {
+                "type": "ColumnRef",
+                "dataType": "FLOAT",
+                "display": "o.amount",
+                "relation": 1,
+                "columnIndex": 2,
+                "column": "amount",
+                "qualifier": "o",
+                "relations": [
+                  1
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 93,
+                  "offset": 92,
+                  "length": 8
+                }
+              },
+              "right": {
+                "type": "Literal",
+                "dataType": "INTEGER",
+                "display": "100",
+                "literalType": "Integer",
+                "value": 100,
+                "relations": [],
+                "location": {
+                  "line": 1,
+                  "column": 104,
+                  "offset": 103,
+                  "length": 3
+                }
+              },
+              "relations": [
+                1
+              ],
+              "location": {
+                "line": 1,
+                "column": 93,
+                "offset": 92,
+                "length": 14
+              }
+            },
+            "relations": [
+              0,
+              1
+            ],
+            "location": {
+              "line": 1,
+              "column": 78,
+              "offset": 77,
+              "length": 29
+            }
+          },
+          "outputSchema": [
+            {
+              "name": "id",
+              "displayName": "u.id",
+              "qualifier": "u",
+              "type": "INTEGER",
+              "nullable": false,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 0
+            },
+            {
+              "name": "name",
+              "displayName": "u.name",
+              "qualifier": "u",
+              "type": "STRING",
+              "nullable": false,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 1
+            },
+            {
+              "name": "email",
+              "displayName": "u.email",
+              "qualifier": "u",
+              "type": "STRING",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 2
+            },
+            {
+              "name": "age",
+              "displayName": "u.age",
+              "qualifier": "u",
+              "type": "INTEGER",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 3
+            },
+            {
+              "name": "city",
+              "displayName": "u.city",
+              "qualifier": "u",
+              "type": "STRING",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 4
+            },
+            {
+              "name": "active",
+              "displayName": "u.active",
+              "qualifier": "u",
+              "type": "BOOLEAN",
+              "nullable": false,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 5
+            },
+            {
+              "name": "created_at",
+              "displayName": "u.created_at",
+              "qualifier": "u",
+              "type": "STRING",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 6
+            },
+            {
+              "name": "id",
+              "displayName": "o.id",
+              "qualifier": "o",
+              "type": "INTEGER",
+              "nullable": false,
+              "derived": false,
+              "relation": 1,
+              "columnIndex": 0
+            },
+            {
+              "name": "user_id",
+              "displayName": "o.user_id",
+              "qualifier": "o",
+              "type": "INTEGER",
+              "nullable": false,
+              "derived": false,
+              "relation": 1,
+              "columnIndex": 1
+            },
+            {
+              "name": "amount",
+              "displayName": "o.amount",
+              "qualifier": "o",
+              "type": "FLOAT",
+              "nullable": false,
+              "derived": false,
+              "relation": 1,
+              "columnIndex": 2
+            },
+            {
+              "name": "status",
+              "displayName": "o.status",
+              "qualifier": "o",
+              "type": "STRING",
+              "nullable": true,
+              "derived": false,
+              "relation": 1,
+              "columnIndex": 3
+            },
+            {
+              "name": "created_at",
+              "displayName": "o.created_at",
+              "qualifier": "o",
+              "type": "STRING",
+              "nullable": true,
+              "derived": false,
+              "relation": 1,
+              "columnIndex": 4
+            },
+            {
+              "name": "product_id",
+              "displayName": "o.product_id",
+              "qualifier": "o",
+              "type": "INTEGER",
+              "nullable": false,
+              "derived": false,
+              "relation": 1,
+              "columnIndex": 5
+            }
+          ],
+          "relations": [
+            0,
+            1
+          ],
+          "estimates": {
+            "rows": null,
+            "startupCost": null,
+            "totalCost": null,
+            "actualRows": null,
+            "actualTimeMs": null
+          },
+          "children": [
+            {
+              "type": "LogicalJoin",
+              "id": 3,
+              "algebraOperator": "Join",
+              "label": "LogicalJoin [INNER, (u.id = o.user_id)]",
+              "joinType": "INNER",
+              "condition": {
+                "type": "BinaryExpression",
+                "dataType": "BOOLEAN",
+                "display": "(u.id = o.user_id)",
+                "operator": "Equal",
+                "symbol": "=",
+                "left": {
+                  "type": "ColumnRef",
+                  "dataType": "INTEGER",
+                  "display": "u.id",
+                  "relation": 0,
+                  "columnIndex": 0,
+                  "column": "id",
+                  "qualifier": "u",
+                  "relations": [
+                    0
+                  ],
+                  "location": {
+                    "line": 1,
+                    "column": 55,
+                    "offset": 54,
+                    "length": 4
+                  }
+                },
+                "right": {
+                  "type": "ColumnRef",
+                  "dataType": "INTEGER",
+                  "display": "o.user_id",
+                  "relation": 1,
+                  "columnIndex": 1,
+                  "column": "user_id",
+                  "qualifier": "o",
+                  "relations": [
+                    1
+                  ],
+                  "location": {
+                    "line": 1,
+                    "column": 62,
+                    "offset": 61,
+                    "length": 9
+                  }
+                },
+                "relations": [
+                  0,
+                  1
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 55,
+                  "offset": 54,
+                  "length": 16
+                }
+              },
+              "outputSchema": [
+                {
+                  "name": "id",
+                  "displayName": "u.id",
+                  "qualifier": "u",
+                  "type": "INTEGER",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 0
+                },
+                {
+                  "name": "name",
+                  "displayName": "u.name",
+                  "qualifier": "u",
+                  "type": "STRING",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 1
+                },
+                {
+                  "name": "email",
+                  "displayName": "u.email",
+                  "qualifier": "u",
+                  "type": "STRING",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 2
+                },
+                {
+                  "name": "age",
+                  "displayName": "u.age",
+                  "qualifier": "u",
+                  "type": "INTEGER",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 3
+                },
+                {
+                  "name": "city",
+                  "displayName": "u.city",
+                  "qualifier": "u",
+                  "type": "STRING",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 4
+                },
+                {
+                  "name": "active",
+                  "displayName": "u.active",
+                  "qualifier": "u",
+                  "type": "BOOLEAN",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 5
+                },
+                {
+                  "name": "created_at",
+                  "displayName": "u.created_at",
+                  "qualifier": "u",
+                  "type": "STRING",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 6
+                },
+                {
+                  "name": "id",
+                  "displayName": "o.id",
+                  "qualifier": "o",
+                  "type": "INTEGER",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 1,
+                  "columnIndex": 0
+                },
+                {
+                  "name": "user_id",
+                  "displayName": "o.user_id",
+                  "qualifier": "o",
+                  "type": "INTEGER",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 1,
+                  "columnIndex": 1
+                },
+                {
+                  "name": "amount",
+                  "displayName": "o.amount",
+                  "qualifier": "o",
+                  "type": "FLOAT",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 1,
+                  "columnIndex": 2
+                },
+                {
+                  "name": "status",
+                  "displayName": "o.status",
+                  "qualifier": "o",
+                  "type": "STRING",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 1,
+                  "columnIndex": 3
+                },
+                {
+                  "name": "created_at",
+                  "displayName": "o.created_at",
+                  "qualifier": "o",
+                  "type": "STRING",
+                  "nullable": true,
+                  "derived": false,
+                  "relation": 1,
+                  "columnIndex": 4
+                },
+                {
+                  "name": "product_id",
+                  "displayName": "o.product_id",
+                  "qualifier": "o",
+                  "type": "INTEGER",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 1,
+                  "columnIndex": 5
+                }
+              ],
+              "relations": [
+                0,
+                1
+              ],
+              "estimates": {
+                "rows": null,
+                "startupCost": null,
+                "totalCost": null,
+                "actualRows": null,
+                "actualTimeMs": null
+              },
+              "children": [
+                {
+                  "type": "LogicalScan",
+                  "id": 1,
+                  "algebraOperator": "TableScan",
+                  "label": "LogicalScan [users AS u]",
+                  "table": "users",
+                  "alias": "u",
+                  "relation": 0,
+                  "outputSchema": [
+                    {
+                      "name": "id",
+                      "displayName": "u.id",
+                      "qualifier": "u",
+                      "type": "INTEGER",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 0
+                    },
+                    {
+                      "name": "name",
+                      "displayName": "u.name",
+                      "qualifier": "u",
+                      "type": "STRING",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 1
+                    },
+                    {
+                      "name": "email",
+                      "displayName": "u.email",
+                      "qualifier": "u",
+                      "type": "STRING",
+                      "nullable": true,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 2
+                    },
+                    {
+                      "name": "age",
+                      "displayName": "u.age",
+                      "qualifier": "u",
+                      "type": "INTEGER",
+                      "nullable": true,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 3
+                    },
+                    {
+                      "name": "city",
+                      "displayName": "u.city",
+                      "qualifier": "u",
+                      "type": "STRING",
+                      "nullable": true,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 4
+                    },
+                    {
+                      "name": "active",
+                      "displayName": "u.active",
+                      "qualifier": "u",
+                      "type": "BOOLEAN",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 5
+                    },
+                    {
+                      "name": "created_at",
+                      "displayName": "u.created_at",
+                      "qualifier": "u",
+                      "type": "STRING",
+                      "nullable": true,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 6
+                    }
+                  ],
+                  "relations": [
+                    0
+                  ],
+                  "estimates": {
+                    "rows": null,
+                    "startupCost": null,
+                    "totalCost": null,
+                    "actualRows": null,
+                    "actualTimeMs": null
+                  },
+                  "children": []
+                },
+                {
+                  "type": "LogicalScan",
+                  "id": 2,
+                  "algebraOperator": "TableScan",
+                  "label": "LogicalScan [orders AS o]",
+                  "table": "orders",
+                  "alias": "o",
+                  "relation": 1,
+                  "outputSchema": [
+                    {
+                      "name": "id",
+                      "displayName": "o.id",
+                      "qualifier": "o",
+                      "type": "INTEGER",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 1,
+                      "columnIndex": 0
+                    },
+                    {
+                      "name": "user_id",
+                      "displayName": "o.user_id",
+                      "qualifier": "o",
+                      "type": "INTEGER",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 1,
+                      "columnIndex": 1
+                    },
+                    {
+                      "name": "amount",
+                      "displayName": "o.amount",
+                      "qualifier": "o",
+                      "type": "FLOAT",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 1,
+                      "columnIndex": 2
+                    },
+                    {
+                      "name": "status",
+                      "displayName": "o.status",
+                      "qualifier": "o",
+                      "type": "STRING",
+                      "nullable": true,
+                      "derived": false,
+                      "relation": 1,
+                      "columnIndex": 3
+                    },
+                    {
+                      "name": "created_at",
+                      "displayName": "o.created_at",
+                      "qualifier": "o",
+                      "type": "STRING",
+                      "nullable": true,
+                      "derived": false,
+                      "relation": 1,
+                      "columnIndex": 4
+                    },
+                    {
+                      "name": "product_id",
+                      "displayName": "o.product_id",
+                      "qualifier": "o",
+                      "type": "INTEGER",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 1,
+                      "columnIndex": 5
+                    }
+                  ],
+                  "relations": [
+                    1
+                  ],
+                  "estimates": {
+                    "rows": null,
+                    "startupCost": null,
+                    "totalCost": null,
+                    "actualRows": null,
+                    "actualTimeMs": null
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "optimizedPlan": {
+      "type": "LogicalProject",
+      "id": 5,
+      "algebraOperator": "Projection",
+      "label": "LogicalProject [u.name, o.amount]",
+      "projections": [
+        {
+          "type": "ColumnRef",
+          "dataType": "STRING",
+          "display": "u.name",
+          "relation": 0,
+          "columnIndex": 1,
+          "column": "name",
+          "qualifier": "u",
+          "relations": [
+            0
+          ],
+          "location": {
+            "line": 1,
+            "column": 8,
+            "offset": 7,
+            "length": 6
+          }
+        },
+        {
+          "type": "ColumnRef",
+          "dataType": "FLOAT",
+          "display": "o.amount",
+          "relation": 1,
+          "columnIndex": 2,
+          "column": "amount",
+          "qualifier": "o",
+          "relations": [
+            1
+          ],
+          "location": {
+            "line": 1,
+            "column": 16,
+            "offset": 15,
+            "length": 8
+          }
+        }
+      ],
+      "outputNames": [
+        "u.name",
+        "o.amount"
+      ],
+      "outputSchema": [
+        {
+          "name": "name",
+          "displayName": "u.name",
+          "qualifier": "u",
+          "type": "STRING",
+          "nullable": true,
+          "derived": false,
+          "relation": 0,
+          "columnIndex": 1
+        },
+        {
+          "name": "amount",
+          "displayName": "o.amount",
+          "qualifier": "o",
+          "type": "FLOAT",
+          "nullable": true,
+          "derived": false,
+          "relation": 1,
+          "columnIndex": 2
+        }
+      ],
+      "relations": [
+        0,
+        1
+      ],
+      "estimates": {
+        "rows": null,
+        "startupCost": null,
+        "totalCost": null,
+        "actualRows": null,
+        "actualTimeMs": null
+      },
+      "children": [
+        {
+          "type": "LogicalJoin",
+          "id": 3,
+          "algebraOperator": "Join",
+          "label": "LogicalJoin [INNER, (u.id = o.user_id)]",
+          "joinType": "INNER",
+          "condition": {
+            "type": "BinaryExpression",
+            "dataType": "BOOLEAN",
+            "display": "(u.id = o.user_id)",
+            "operator": "Equal",
+            "symbol": "=",
+            "left": {
+              "type": "ColumnRef",
+              "dataType": "INTEGER",
+              "display": "u.id",
+              "relation": 0,
+              "columnIndex": 0,
+              "column": "id",
+              "qualifier": "u",
+              "relations": [
+                0
+              ],
+              "location": {
+                "line": 1,
+                "column": 55,
+                "offset": 54,
+                "length": 4
+              }
+            },
+            "right": {
+              "type": "ColumnRef",
+              "dataType": "INTEGER",
+              "display": "o.user_id",
+              "relation": 1,
+              "columnIndex": 1,
+              "column": "user_id",
+              "qualifier": "o",
+              "relations": [
+                1
+              ],
+              "location": {
+                "line": 1,
+                "column": 62,
+                "offset": 61,
+                "length": 9
+              }
+            },
+            "relations": [
+              0,
+              1
+            ],
+            "location": {
+              "line": 1,
+              "column": 55,
+              "offset": 54,
+              "length": 16
+            }
+          },
+          "outputSchema": [
+            {
+              "name": "id",
+              "displayName": "u.id",
+              "qualifier": "u",
+              "type": "INTEGER",
+              "nullable": false,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 0
+            },
+            {
+              "name": "name",
+              "displayName": "u.name",
+              "qualifier": "u",
+              "type": "STRING",
+              "nullable": false,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 1
+            },
+            {
+              "name": "user_id",
+              "displayName": "o.user_id",
+              "qualifier": "o",
+              "type": "INTEGER",
+              "nullable": false,
+              "derived": false,
+              "relation": 1,
+              "columnIndex": 1
+            },
+            {
+              "name": "amount",
+              "displayName": "o.amount",
+              "qualifier": "o",
+              "type": "FLOAT",
+              "nullable": false,
+              "derived": false,
+              "relation": 1,
+              "columnIndex": 2
+            }
+          ],
+          "relations": [
+            0,
+            1
+          ],
+          "estimates": {
+            "rows": null,
+            "startupCost": null,
+            "totalCost": null,
+            "actualRows": null,
+            "actualTimeMs": null
+          },
+          "children": [
+            {
+              "type": "LogicalProject",
+              "id": 7,
+              "algebraOperator": "Projection",
+              "label": "LogicalProject [u.id, u.name]",
+              "projections": [
+                {
+                  "type": "ColumnRef",
+                  "dataType": "INTEGER",
+                  "display": "u.id",
+                  "relation": 0,
+                  "columnIndex": 0,
+                  "column": "id",
+                  "qualifier": "u",
+                  "relations": [
+                    0
+                  ],
+                  "location": {
+                    "line": 1,
+                    "column": 1,
+                    "offset": 0,
+                    "length": 0
+                  }
+                },
+                {
+                  "type": "ColumnRef",
+                  "dataType": "STRING",
+                  "display": "u.name",
+                  "relation": 0,
+                  "columnIndex": 1,
+                  "column": "name",
+                  "qualifier": "u",
+                  "relations": [
+                    0
+                  ],
+                  "location": {
+                    "line": 1,
+                    "column": 1,
+                    "offset": 0,
+                    "length": 0
+                  }
+                }
+              ],
+              "outputNames": [
+                "u.id",
+                "u.name"
+              ],
+              "outputSchema": [
+                {
+                  "name": "id",
+                  "displayName": "u.id",
+                  "qualifier": "u",
+                  "type": "INTEGER",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 0
+                },
+                {
+                  "name": "name",
+                  "displayName": "u.name",
+                  "qualifier": "u",
+                  "type": "STRING",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 0,
+                  "columnIndex": 1
+                }
+              ],
+              "relations": [
+                0
+              ],
+              "estimates": {
+                "rows": null,
+                "startupCost": null,
+                "totalCost": null,
+                "actualRows": null,
+                "actualTimeMs": null
+              },
+              "children": [
+                {
+                  "type": "LogicalFilter",
+                  "id": 4,
+                  "algebraOperator": "Selection",
+                  "label": "LogicalFilter [(u.age > 25)]",
+                  "predicate": {
+                    "type": "BinaryExpression",
+                    "dataType": "BOOLEAN",
+                    "display": "(u.age > 25)",
+                    "operator": "Greater",
+                    "symbol": ">",
+                    "left": {
+                      "type": "ColumnRef",
+                      "dataType": "INTEGER",
+                      "display": "u.age",
+                      "relation": 0,
+                      "columnIndex": 3,
+                      "column": "age",
+                      "qualifier": "u",
+                      "relations": [
+                        0
+                      ],
+                      "location": {
+                        "line": 1,
+                        "column": 78,
+                        "offset": 77,
+                        "length": 5
+                      }
+                    },
+                    "right": {
+                      "type": "Literal",
+                      "dataType": "INTEGER",
+                      "display": "25",
+                      "literalType": "Integer",
+                      "value": 25,
+                      "relations": [],
+                      "location": {
+                        "line": 1,
+                        "column": 86,
+                        "offset": 85,
+                        "length": 2
+                      }
+                    },
+                    "relations": [
+                      0
+                    ],
+                    "location": {
+                      "line": 1,
+                      "column": 78,
+                      "offset": 77,
+                      "length": 10
+                    }
+                  },
+                  "outputSchema": [
+                    {
+                      "name": "id",
+                      "displayName": "u.id",
+                      "qualifier": "u",
+                      "type": "INTEGER",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 0
+                    },
+                    {
+                      "name": "name",
+                      "displayName": "u.name",
+                      "qualifier": "u",
+                      "type": "STRING",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 1
+                    },
+                    {
+                      "name": "email",
+                      "displayName": "u.email",
+                      "qualifier": "u",
+                      "type": "STRING",
+                      "nullable": true,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 2
+                    },
+                    {
+                      "name": "age",
+                      "displayName": "u.age",
+                      "qualifier": "u",
+                      "type": "INTEGER",
+                      "nullable": true,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 3
+                    },
+                    {
+                      "name": "city",
+                      "displayName": "u.city",
+                      "qualifier": "u",
+                      "type": "STRING",
+                      "nullable": true,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 4
+                    },
+                    {
+                      "name": "active",
+                      "displayName": "u.active",
+                      "qualifier": "u",
+                      "type": "BOOLEAN",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 5
+                    },
+                    {
+                      "name": "created_at",
+                      "displayName": "u.created_at",
+                      "qualifier": "u",
+                      "type": "STRING",
+                      "nullable": true,
+                      "derived": false,
+                      "relation": 0,
+                      "columnIndex": 6
+                    }
+                  ],
+                  "relations": [
+                    0
+                  ],
+                  "estimates": {
+                    "rows": null,
+                    "startupCost": null,
+                    "totalCost": null,
+                    "actualRows": null,
+                    "actualTimeMs": null
+                  },
+                  "children": [
+                    {
+                      "type": "LogicalScan",
+                      "id": 1,
+                      "algebraOperator": "TableScan",
+                      "label": "LogicalScan [users AS u]",
+                      "table": "users",
+                      "alias": "u",
+                      "relation": 0,
+                      "outputSchema": [
+                        {
+                          "name": "id",
+                          "displayName": "u.id",
+                          "qualifier": "u",
+                          "type": "INTEGER",
+                          "nullable": false,
+                          "derived": false,
+                          "relation": 0,
+                          "columnIndex": 0
+                        },
+                        {
+                          "name": "name",
+                          "displayName": "u.name",
+                          "qualifier": "u",
+                          "type": "STRING",
+                          "nullable": false,
+                          "derived": false,
+                          "relation": 0,
+                          "columnIndex": 1
+                        },
+                        {
+                          "name": "email",
+                          "displayName": "u.email",
+                          "qualifier": "u",
+                          "type": "STRING",
+                          "nullable": true,
+                          "derived": false,
+                          "relation": 0,
+                          "columnIndex": 2
+                        },
+                        {
+                          "name": "age",
+                          "displayName": "u.age",
+                          "qualifier": "u",
+                          "type": "INTEGER",
+                          "nullable": true,
+                          "derived": false,
+                          "relation": 0,
+                          "columnIndex": 3
+                        },
+                        {
+                          "name": "city",
+                          "displayName": "u.city",
+                          "qualifier": "u",
+                          "type": "STRING",
+                          "nullable": true,
+                          "derived": false,
+                          "relation": 0,
+                          "columnIndex": 4
+                        },
+                        {
+                          "name": "active",
+                          "displayName": "u.active",
+                          "qualifier": "u",
+                          "type": "BOOLEAN",
+                          "nullable": false,
+                          "derived": false,
+                          "relation": 0,
+                          "columnIndex": 5
+                        },
+                        {
+                          "name": "created_at",
+                          "displayName": "u.created_at",
+                          "qualifier": "u",
+                          "type": "STRING",
+                          "nullable": true,
+                          "derived": false,
+                          "relation": 0,
+                          "columnIndex": 6
+                        }
+                      ],
+                      "relations": [
+                        0
+                      ],
+                      "estimates": {
+                        "rows": null,
+                        "startupCost": null,
+                        "totalCost": null,
+                        "actualRows": null,
+                        "actualTimeMs": null
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "LogicalProject",
+              "id": 8,
+              "algebraOperator": "Projection",
+              "label": "LogicalProject [o.user_id, o.amount]",
+              "projections": [
+                {
+                  "type": "ColumnRef",
+                  "dataType": "INTEGER",
+                  "display": "o.user_id",
+                  "relation": 1,
+                  "columnIndex": 1,
+                  "column": "user_id",
+                  "qualifier": "o",
+                  "relations": [
+                    1
+                  ],
+                  "location": {
+                    "line": 1,
+                    "column": 1,
+                    "offset": 0,
+                    "length": 0
+                  }
+                },
+                {
+                  "type": "ColumnRef",
+                  "dataType": "FLOAT",
+                  "display": "o.amount",
+                  "relation": 1,
+                  "columnIndex": 2,
+                  "column": "amount",
+                  "qualifier": "o",
+                  "relations": [
+                    1
+                  ],
+                  "location": {
+                    "line": 1,
+                    "column": 1,
+                    "offset": 0,
+                    "length": 0
+                  }
+                }
+              ],
+              "outputNames": [
+                "o.user_id",
+                "o.amount"
+              ],
+              "outputSchema": [
+                {
+                  "name": "user_id",
+                  "displayName": "o.user_id",
+                  "qualifier": "o",
+                  "type": "INTEGER",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 1,
+                  "columnIndex": 1
+                },
+                {
+                  "name": "amount",
+                  "displayName": "o.amount",
+                  "qualifier": "o",
+                  "type": "FLOAT",
+                  "nullable": false,
+                  "derived": false,
+                  "relation": 1,
+                  "columnIndex": 2
+                }
+              ],
+              "relations": [
+                1
+              ],
+              "estimates": {
+                "rows": null,
+                "startupCost": null,
+                "totalCost": null,
+                "actualRows": null,
+                "actualTimeMs": null
+              },
+              "children": [
+                {
+                  "type": "LogicalFilter",
+                  "id": 6,
+                  "algebraOperator": "Selection",
+                  "label": "LogicalFilter [(o.amount > 100)]",
+                  "predicate": {
+                    "type": "BinaryExpression",
+                    "dataType": "BOOLEAN",
+                    "display": "(o.amount > 100)",
+                    "operator": "Greater",
+                    "symbol": ">",
+                    "left": {
+                      "type": "ColumnRef",
+                      "dataType": "FLOAT",
+                      "display": "o.amount",
+                      "relation": 1,
+                      "columnIndex": 2,
+                      "column": "amount",
+                      "qualifier": "o",
+                      "relations": [
+                        1
+                      ],
+                      "location": {
+                        "line": 1,
+                        "column": 93,
+                        "offset": 92,
+                        "length": 8
+                      }
+                    },
+                    "right": {
+                      "type": "Literal",
+                      "dataType": "INTEGER",
+                      "display": "100",
+                      "literalType": "Integer",
+                      "value": 100,
+                      "relations": [],
+                      "location": {
+                        "line": 1,
+                        "column": 104,
+                        "offset": 103,
+                        "length": 3
+                      }
+                    },
+                    "relations": [
+                      1
+                    ],
+                    "location": {
+                      "line": 1,
+                      "column": 93,
+                      "offset": 92,
+                      "length": 14
+                    }
+                  },
+                  "outputSchema": [
+                    {
+                      "name": "id",
+                      "displayName": "o.id",
+                      "qualifier": "o",
+                      "type": "INTEGER",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 1,
+                      "columnIndex": 0
+                    },
+                    {
+                      "name": "user_id",
+                      "displayName": "o.user_id",
+                      "qualifier": "o",
+                      "type": "INTEGER",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 1,
+                      "columnIndex": 1
+                    },
+                    {
+                      "name": "amount",
+                      "displayName": "o.amount",
+                      "qualifier": "o",
+                      "type": "FLOAT",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 1,
+                      "columnIndex": 2
+                    },
+                    {
+                      "name": "status",
+                      "displayName": "o.status",
+                      "qualifier": "o",
+                      "type": "STRING",
+                      "nullable": true,
+                      "derived": false,
+                      "relation": 1,
+                      "columnIndex": 3
+                    },
+                    {
+                      "name": "created_at",
+                      "displayName": "o.created_at",
+                      "qualifier": "o",
+                      "type": "STRING",
+                      "nullable": true,
+                      "derived": false,
+                      "relation": 1,
+                      "columnIndex": 4
+                    },
+                    {
+                      "name": "product_id",
+                      "displayName": "o.product_id",
+                      "qualifier": "o",
+                      "type": "INTEGER",
+                      "nullable": false,
+                      "derived": false,
+                      "relation": 1,
+                      "columnIndex": 5
+                    }
+                  ],
+                  "relations": [
+                    1
+                  ],
+                  "estimates": {
+                    "rows": null,
+                    "startupCost": null,
+                    "totalCost": null,
+                    "actualRows": null,
+                    "actualTimeMs": null
+                  },
+                  "children": [
+                    {
+                      "type": "LogicalScan",
+                      "id": 2,
+                      "algebraOperator": "TableScan",
+                      "label": "LogicalScan [orders AS o]",
+                      "table": "orders",
+                      "alias": "o",
+                      "relation": 1,
+                      "outputSchema": [
+                        {
+                          "name": "id",
+                          "displayName": "o.id",
+                          "qualifier": "o",
+                          "type": "INTEGER",
+                          "nullable": false,
+                          "derived": false,
+                          "relation": 1,
+                          "columnIndex": 0
+                        },
+                        {
+                          "name": "user_id",
+                          "displayName": "o.user_id",
+                          "qualifier": "o",
+                          "type": "INTEGER",
+                          "nullable": false,
+                          "derived": false,
+                          "relation": 1,
+                          "columnIndex": 1
+                        },
+                        {
+                          "name": "amount",
+                          "displayName": "o.amount",
+                          "qualifier": "o",
+                          "type": "FLOAT",
+                          "nullable": false,
+                          "derived": false,
+                          "relation": 1,
+                          "columnIndex": 2
+                        },
+                        {
+                          "name": "status",
+                          "displayName": "o.status",
+                          "qualifier": "o",
+                          "type": "STRING",
+                          "nullable": true,
+                          "derived": false,
+                          "relation": 1,
+                          "columnIndex": 3
+                        },
+                        {
+                          "name": "created_at",
+                          "displayName": "o.created_at",
+                          "qualifier": "o",
+                          "type": "STRING",
+                          "nullable": true,
+                          "derived": false,
+                          "relation": 1,
+                          "columnIndex": 4
+                        },
+                        {
+                          "name": "product_id",
+                          "displayName": "o.product_id",
+                          "qualifier": "o",
+                          "type": "INTEGER",
+                          "nullable": false,
+                          "derived": false,
+                          "relation": 1,
+                          "columnIndex": 5
+                        }
+                      ],
+                      "relations": [
+                        1
+                      ],
+                      "estimates": {
+                        "rows": null,
+                        "startupCost": null,
+                        "totalCost": null,
+                        "actualRows": null,
+                        "actualTimeMs": null
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "events": [
+      {
+        "sequence": 1,
+        "pass": 1,
+        "rule": "PredicatePushdown",
+        "outcome": "Pushed",
+        "predicate": "(u.age > 25)",
+        "fromNode": 4,
+        "toNode": 1,
+        "affectedNodes": [
+          4,
+          3,
+          1
+        ],
+        "before": "`(u.age > 25)` evaluated in LogicalFilter #4",
+        "after": "`(u.age > 25)` evaluated in LogicalFilter #4, directly above LogicalScan [users AS u] #1",
+        "reason": "Predicate `(u.age > 25)` uses only columns of `users AS u`. An inner join is a filtered cross product, so a predicate on one input can be applied to that input before joining without changing the result (σ_p(R ⋈ S) ≡ R ⋈ σ_p(S)); it moved below join #3. Filtering earlier means fewer rows flow into the join.",
+        "costImpact": null
+      },
+      {
+        "sequence": 2,
+        "pass": 1,
+        "rule": "PredicatePushdown",
+        "outcome": "Pushed",
+        "predicate": "(o.amount > 100)",
+        "fromNode": 4,
+        "toNode": 2,
+        "affectedNodes": [
+          6,
+          3,
+          2
+        ],
+        "before": "`(o.amount > 100)` evaluated in LogicalFilter #4",
+        "after": "`(o.amount > 100)` evaluated in LogicalFilter #6, directly above LogicalScan [orders AS o] #2",
+        "reason": "Predicate `(o.amount > 100)` uses only columns of `orders AS o`. An inner join is a filtered cross product, so a predicate on one input can be applied to that input before joining without changing the result (σ_p(R ⋈ S) ≡ R ⋈ σ_p(S)); it moved below join #3. Filtering earlier means fewer rows flow into the join.",
+        "costImpact": null
+      },
+      {
+        "sequence": 3,
+        "pass": 1,
+        "rule": "ProjectionPruning",
+        "outcome": "ColumnsPruned",
+        "predicate": null,
+        "fromNode": 4,
+        "toNode": 7,
+        "affectedNodes": [
+          7,
+          4,
+          3
+        ],
+        "before": "LogicalFilter #4 produces 7 columns [u.id, u.name, u.email, u.age, u.city, u.active, u.created_at]",
+        "after": "LogicalProject #7 keeps 2 of them",
+        "reason": "Only 2 of LogicalFilter #4's 7 columns are used anywhere above it: `u.id` (the join condition of LogicalJoin #3) and `u.name` (the projection list of LogicalProject #5). A projection is inserted to drop the other 5, so narrower tuples flow into LogicalJoin #3. Row count is unaffected: under SQL's bag semantics a projection changes tuple width, not cardinality.",
+        "costImpact": null
+      },
+      {
+        "sequence": 4,
+        "pass": 1,
+        "rule": "ProjectionPruning",
+        "outcome": "ColumnsPruned",
+        "predicate": null,
+        "fromNode": 6,
+        "toNode": 8,
+        "affectedNodes": [
+          8,
+          6,
+          3
+        ],
+        "before": "LogicalFilter #6 produces 6 columns [o.id, o.user_id, o.amount, o.status, o.created_at, o.product_id]",
+        "after": "LogicalProject #8 keeps 2 of them",
+        "reason": "Only 2 of LogicalFilter #6's 6 columns are used anywhere above it: `o.user_id` (the join condition of LogicalJoin #3) and `o.amount` (the projection list of LogicalProject #5). A projection is inserted to drop the other 4, so narrower tuples flow into LogicalJoin #3. Row count is unaffected: under SQL's bag semantics a projection changes tuple width, not cardinality.",
+        "costImpact": null
+      }
+    ],
+    "summary": {
+      "passes": 2,
+      "reachedFixpoint": true,
+      "rulesApplied": [
+        "PredicatePushdown",
+        "ProjectionPruning"
+      ],
+      "pushed": 2,
+      "mergedIntoJoin": 0,
+      "filtersMerged": 0,
+      "columnsPruned": 2,
+      "joinsReordered": 0,
+      "blocked": 0,
+      "fellBack": false,
+      "validationErrors": [],
+      "costEstimator": "StatisticsCostEstimator (sample statistics)",
+      "costEstimatesAreReal": true
+    },
+    "trace": []
+  },
+  "optimizedPlan": {
+    "type": "LogicalProject",
+    "id": 5,
+    "algebraOperator": "Projection",
+    "label": "LogicalProject [u.name, o.amount]",
+    "projections": [
+      {
+        "type": "ColumnRef",
+        "dataType": "STRING",
+        "display": "u.name",
+        "relation": 0,
+        "columnIndex": 1,
+        "column": "name",
+        "qualifier": "u",
+        "relations": [
+          0
+        ],
+        "location": {
+          "line": 1,
+          "column": 8,
+          "offset": 7,
+          "length": 6
+        }
+      },
+      {
+        "type": "ColumnRef",
+        "dataType": "FLOAT",
+        "display": "o.amount",
+        "relation": 1,
+        "columnIndex": 2,
+        "column": "amount",
+        "qualifier": "o",
+        "relations": [
+          1
+        ],
+        "location": {
+          "line": 1,
+          "column": 16,
+          "offset": 15,
+          "length": 8
+        }
+      }
+    ],
+    "outputNames": [
+      "u.name",
+      "o.amount"
+    ],
+    "outputSchema": [
+      {
+        "name": "name",
+        "displayName": "u.name",
+        "qualifier": "u",
+        "type": "STRING",
+        "nullable": true,
+        "derived": false,
+        "relation": 0,
+        "columnIndex": 1
+      },
+      {
+        "name": "amount",
+        "displayName": "o.amount",
+        "qualifier": "o",
+        "type": "FLOAT",
+        "nullable": true,
+        "derived": false,
+        "relation": 1,
+        "columnIndex": 2
+      }
+    ],
+    "relations": [
+      0,
+      1
+    ],
+    "estimates": {
+      "rows": null,
+      "startupCost": null,
+      "totalCost": null,
+      "actualRows": null,
+      "actualTimeMs": null
+    },
+    "children": [
+      {
+        "type": "LogicalJoin",
+        "id": 3,
+        "algebraOperator": "Join",
+        "label": "LogicalJoin [INNER, (u.id = o.user_id)]",
+        "joinType": "INNER",
+        "condition": {
+          "type": "BinaryExpression",
+          "dataType": "BOOLEAN",
+          "display": "(u.id = o.user_id)",
+          "operator": "Equal",
+          "symbol": "=",
+          "left": {
+            "type": "ColumnRef",
+            "dataType": "INTEGER",
+            "display": "u.id",
+            "relation": 0,
+            "columnIndex": 0,
+            "column": "id",
+            "qualifier": "u",
+            "relations": [
+              0
+            ],
+            "location": {
+              "line": 1,
+              "column": 55,
+              "offset": 54,
+              "length": 4
+            }
+          },
+          "right": {
+            "type": "ColumnRef",
+            "dataType": "INTEGER",
+            "display": "o.user_id",
+            "relation": 1,
+            "columnIndex": 1,
+            "column": "user_id",
+            "qualifier": "o",
+            "relations": [
+              1
+            ],
+            "location": {
+              "line": 1,
+              "column": 62,
+              "offset": 61,
+              "length": 9
+            }
+          },
+          "relations": [
+            0,
+            1
+          ],
+          "location": {
+            "line": 1,
+            "column": 55,
+            "offset": 54,
+            "length": 16
+          }
+        },
+        "outputSchema": [
+          {
+            "name": "id",
+            "displayName": "u.id",
+            "qualifier": "u",
+            "type": "INTEGER",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 0
+          },
+          {
+            "name": "name",
+            "displayName": "u.name",
+            "qualifier": "u",
+            "type": "STRING",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 1
+          },
+          {
+            "name": "user_id",
+            "displayName": "o.user_id",
+            "qualifier": "o",
+            "type": "INTEGER",
+            "nullable": false,
+            "derived": false,
+            "relation": 1,
+            "columnIndex": 1
+          },
+          {
+            "name": "amount",
+            "displayName": "o.amount",
+            "qualifier": "o",
+            "type": "FLOAT",
+            "nullable": false,
+            "derived": false,
+            "relation": 1,
+            "columnIndex": 2
+          }
+        ],
+        "relations": [
+          0,
+          1
+        ],
+        "estimates": {
+          "rows": null,
+          "startupCost": null,
+          "totalCost": null,
+          "actualRows": null,
+          "actualTimeMs": null
+        },
+        "children": [
+          {
+            "type": "LogicalProject",
+            "id": 7,
+            "algebraOperator": "Projection",
+            "label": "LogicalProject [u.id, u.name]",
+            "projections": [
+              {
+                "type": "ColumnRef",
+                "dataType": "INTEGER",
+                "display": "u.id",
+                "relation": 0,
+                "columnIndex": 0,
+                "column": "id",
+                "qualifier": "u",
+                "relations": [
+                  0
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 1,
+                  "offset": 0,
+                  "length": 0
+                }
+              },
+              {
+                "type": "ColumnRef",
+                "dataType": "STRING",
+                "display": "u.name",
+                "relation": 0,
+                "columnIndex": 1,
+                "column": "name",
+                "qualifier": "u",
+                "relations": [
+                  0
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 1,
+                  "offset": 0,
+                  "length": 0
+                }
+              }
+            ],
+            "outputNames": [
+              "u.id",
+              "u.name"
+            ],
+            "outputSchema": [
+              {
+                "name": "id",
+                "displayName": "u.id",
+                "qualifier": "u",
+                "type": "INTEGER",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 0
+              },
+              {
+                "name": "name",
+                "displayName": "u.name",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 1
+              }
+            ],
+            "relations": [
+              0
+            ],
+            "estimates": {
+              "rows": null,
+              "startupCost": null,
+              "totalCost": null,
+              "actualRows": null,
+              "actualTimeMs": null
+            },
+            "children": [
+              {
+                "type": "LogicalFilter",
+                "id": 4,
+                "algebraOperator": "Selection",
+                "label": "LogicalFilter [(u.age > 25)]",
+                "predicate": {
+                  "type": "BinaryExpression",
+                  "dataType": "BOOLEAN",
+                  "display": "(u.age > 25)",
+                  "operator": "Greater",
+                  "symbol": ">",
+                  "left": {
+                    "type": "ColumnRef",
+                    "dataType": "INTEGER",
+                    "display": "u.age",
+                    "relation": 0,
+                    "columnIndex": 3,
+                    "column": "age",
+                    "qualifier": "u",
+                    "relations": [
+                      0
+                    ],
+                    "location": {
+                      "line": 1,
+                      "column": 78,
+                      "offset": 77,
+                      "length": 5
+                    }
+                  },
+                  "right": {
+                    "type": "Literal",
+                    "dataType": "INTEGER",
+                    "display": "25",
+                    "literalType": "Integer",
+                    "value": 25,
+                    "relations": [],
+                    "location": {
+                      "line": 1,
+                      "column": 86,
+                      "offset": 85,
+                      "length": 2
+                    }
+                  },
+                  "relations": [
+                    0
+                  ],
+                  "location": {
+                    "line": 1,
+                    "column": 78,
+                    "offset": 77,
+                    "length": 10
+                  }
+                },
+                "outputSchema": [
+                  {
+                    "name": "id",
+                    "displayName": "u.id",
+                    "qualifier": "u",
+                    "type": "INTEGER",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 0
+                  },
+                  {
+                    "name": "name",
+                    "displayName": "u.name",
+                    "qualifier": "u",
+                    "type": "STRING",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 1
+                  },
+                  {
+                    "name": "email",
+                    "displayName": "u.email",
+                    "qualifier": "u",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 2
+                  },
+                  {
+                    "name": "age",
+                    "displayName": "u.age",
+                    "qualifier": "u",
+                    "type": "INTEGER",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 3
+                  },
+                  {
+                    "name": "city",
+                    "displayName": "u.city",
+                    "qualifier": "u",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 4
+                  },
+                  {
+                    "name": "active",
+                    "displayName": "u.active",
+                    "qualifier": "u",
+                    "type": "BOOLEAN",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 5
+                  },
+                  {
+                    "name": "created_at",
+                    "displayName": "u.created_at",
+                    "qualifier": "u",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 6
+                  }
+                ],
+                "relations": [
+                  0
+                ],
+                "estimates": {
+                  "rows": null,
+                  "startupCost": null,
+                  "totalCost": null,
+                  "actualRows": null,
+                  "actualTimeMs": null
+                },
+                "children": [
+                  {
+                    "type": "LogicalScan",
+                    "id": 1,
+                    "algebraOperator": "TableScan",
+                    "label": "LogicalScan [users AS u]",
+                    "table": "users",
+                    "alias": "u",
+                    "relation": 0,
+                    "outputSchema": [
+                      {
+                        "name": "id",
+                        "displayName": "u.id",
+                        "qualifier": "u",
+                        "type": "INTEGER",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 0
+                      },
+                      {
+                        "name": "name",
+                        "displayName": "u.name",
+                        "qualifier": "u",
+                        "type": "STRING",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 1
+                      },
+                      {
+                        "name": "email",
+                        "displayName": "u.email",
+                        "qualifier": "u",
+                        "type": "STRING",
+                        "nullable": true,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 2
+                      },
+                      {
+                        "name": "age",
+                        "displayName": "u.age",
+                        "qualifier": "u",
+                        "type": "INTEGER",
+                        "nullable": true,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 3
+                      },
+                      {
+                        "name": "city",
+                        "displayName": "u.city",
+                        "qualifier": "u",
+                        "type": "STRING",
+                        "nullable": true,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 4
+                      },
+                      {
+                        "name": "active",
+                        "displayName": "u.active",
+                        "qualifier": "u",
+                        "type": "BOOLEAN",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 5
+                      },
+                      {
+                        "name": "created_at",
+                        "displayName": "u.created_at",
+                        "qualifier": "u",
+                        "type": "STRING",
+                        "nullable": true,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 6
+                      }
+                    ],
+                    "relations": [
+                      0
+                    ],
+                    "estimates": {
+                      "rows": null,
+                      "startupCost": null,
+                      "totalCost": null,
+                      "actualRows": null,
+                      "actualTimeMs": null
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "LogicalProject",
+            "id": 8,
+            "algebraOperator": "Projection",
+            "label": "LogicalProject [o.user_id, o.amount]",
+            "projections": [
+              {
+                "type": "ColumnRef",
+                "dataType": "INTEGER",
+                "display": "o.user_id",
+                "relation": 1,
+                "columnIndex": 1,
+                "column": "user_id",
+                "qualifier": "o",
+                "relations": [
+                  1
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 1,
+                  "offset": 0,
+                  "length": 0
+                }
+              },
+              {
+                "type": "ColumnRef",
+                "dataType": "FLOAT",
+                "display": "o.amount",
+                "relation": 1,
+                "columnIndex": 2,
+                "column": "amount",
+                "qualifier": "o",
+                "relations": [
+                  1
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 1,
+                  "offset": 0,
+                  "length": 0
+                }
+              }
+            ],
+            "outputNames": [
+              "o.user_id",
+              "o.amount"
+            ],
+            "outputSchema": [
+              {
+                "name": "user_id",
+                "displayName": "o.user_id",
+                "qualifier": "o",
+                "type": "INTEGER",
+                "nullable": false,
+                "derived": false,
+                "relation": 1,
+                "columnIndex": 1
+              },
+              {
+                "name": "amount",
+                "displayName": "o.amount",
+                "qualifier": "o",
+                "type": "FLOAT",
+                "nullable": false,
+                "derived": false,
+                "relation": 1,
+                "columnIndex": 2
+              }
+            ],
+            "relations": [
+              1
+            ],
+            "estimates": {
+              "rows": null,
+              "startupCost": null,
+              "totalCost": null,
+              "actualRows": null,
+              "actualTimeMs": null
+            },
+            "children": [
+              {
+                "type": "LogicalFilter",
+                "id": 6,
+                "algebraOperator": "Selection",
+                "label": "LogicalFilter [(o.amount > 100)]",
+                "predicate": {
+                  "type": "BinaryExpression",
+                  "dataType": "BOOLEAN",
+                  "display": "(o.amount > 100)",
+                  "operator": "Greater",
+                  "symbol": ">",
+                  "left": {
+                    "type": "ColumnRef",
+                    "dataType": "FLOAT",
+                    "display": "o.amount",
+                    "relation": 1,
+                    "columnIndex": 2,
+                    "column": "amount",
+                    "qualifier": "o",
+                    "relations": [
+                      1
+                    ],
+                    "location": {
+                      "line": 1,
+                      "column": 93,
+                      "offset": 92,
+                      "length": 8
+                    }
+                  },
+                  "right": {
+                    "type": "Literal",
+                    "dataType": "INTEGER",
+                    "display": "100",
+                    "literalType": "Integer",
+                    "value": 100,
+                    "relations": [],
+                    "location": {
+                      "line": 1,
+                      "column": 104,
+                      "offset": 103,
+                      "length": 3
+                    }
+                  },
+                  "relations": [
+                    1
+                  ],
+                  "location": {
+                    "line": 1,
+                    "column": 93,
+                    "offset": 92,
+                    "length": 14
+                  }
+                },
+                "outputSchema": [
+                  {
+                    "name": "id",
+                    "displayName": "o.id",
+                    "qualifier": "o",
+                    "type": "INTEGER",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 0
+                  },
+                  {
+                    "name": "user_id",
+                    "displayName": "o.user_id",
+                    "qualifier": "o",
+                    "type": "INTEGER",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 1
+                  },
+                  {
+                    "name": "amount",
+                    "displayName": "o.amount",
+                    "qualifier": "o",
+                    "type": "FLOAT",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 2
+                  },
+                  {
+                    "name": "status",
+                    "displayName": "o.status",
+                    "qualifier": "o",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 3
+                  },
+                  {
+                    "name": "created_at",
+                    "displayName": "o.created_at",
+                    "qualifier": "o",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 4
+                  },
+                  {
+                    "name": "product_id",
+                    "displayName": "o.product_id",
+                    "qualifier": "o",
+                    "type": "INTEGER",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 5
+                  }
+                ],
+                "relations": [
+                  1
+                ],
+                "estimates": {
+                  "rows": null,
+                  "startupCost": null,
+                  "totalCost": null,
+                  "actualRows": null,
+                  "actualTimeMs": null
+                },
+                "children": [
+                  {
+                    "type": "LogicalScan",
+                    "id": 2,
+                    "algebraOperator": "TableScan",
+                    "label": "LogicalScan [orders AS o]",
+                    "table": "orders",
+                    "alias": "o",
+                    "relation": 1,
+                    "outputSchema": [
+                      {
+                        "name": "id",
+                        "displayName": "o.id",
+                        "qualifier": "o",
+                        "type": "INTEGER",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 1,
+                        "columnIndex": 0
+                      },
+                      {
+                        "name": "user_id",
+                        "displayName": "o.user_id",
+                        "qualifier": "o",
+                        "type": "INTEGER",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 1,
+                        "columnIndex": 1
+                      },
+                      {
+                        "name": "amount",
+                        "displayName": "o.amount",
+                        "qualifier": "o",
+                        "type": "FLOAT",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 1,
+                        "columnIndex": 2
+                      },
+                      {
+                        "name": "status",
+                        "displayName": "o.status",
+                        "qualifier": "o",
+                        "type": "STRING",
+                        "nullable": true,
+                        "derived": false,
+                        "relation": 1,
+                        "columnIndex": 3
+                      },
+                      {
+                        "name": "created_at",
+                        "displayName": "o.created_at",
+                        "qualifier": "o",
+                        "type": "STRING",
+                        "nullable": true,
+                        "derived": false,
+                        "relation": 1,
+                        "columnIndex": 4
+                      },
+                      {
+                        "name": "product_id",
+                        "displayName": "o.product_id",
+                        "qualifier": "o",
+                        "type": "INTEGER",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 1,
+                        "columnIndex": 5
+                      }
+                    ],
+                    "relations": [
+                      1
+                    ],
+                    "estimates": {
+                      "rows": null,
+                      "startupCost": null,
+                      "totalCost": null,
+                      "actualRows": null,
+                      "actualTimeMs": null
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "physicalPlan": {
+    "type": "PhysicalProject",
+    "id": 8,
+    "logicalNodeId": 5,
+    "logicalOperator": "LogicalProject",
+    "label": "PhysicalProject [u.name, o.amount]",
+    "projections": [
+      {
+        "type": "ColumnRef",
+        "dataType": "STRING",
+        "display": "u.name",
+        "relation": 0,
+        "columnIndex": 1,
+        "column": "name",
+        "qualifier": "u",
+        "relations": [
+          0
+        ],
+        "location": {
+          "line": 1,
+          "column": 8,
+          "offset": 7,
+          "length": 6
+        }
+      },
+      {
+        "type": "ColumnRef",
+        "dataType": "FLOAT",
+        "display": "o.amount",
+        "relation": 1,
+        "columnIndex": 2,
+        "column": "amount",
+        "qualifier": "o",
+        "relations": [
+          1
+        ],
+        "location": {
+          "line": 1,
+          "column": 16,
+          "offset": 15,
+          "length": 8
+        }
+      }
+    ],
+    "outputNames": [
+      "u.name",
+      "o.amount"
+    ],
+    "cardinality": {
+      "estimatedRows": 980196.0392078416,
+      "confidence": "from statistics",
+      "derivation": "89375 x 980196.04 / max(NDV=89375, NDV=80000) = 980196.04"
+    },
+    "cost": {
+      "startupCost": 4707.8125,
+      "totalCost": 49311.73328415683,
+      "units": "cost units (internal to this model; not time, not comparable across systems)"
+    },
+    "operatorOnlyCost": 2450.4900980196035,
+    "costBreakdown": [
+      {
+        "label": "child",
+        "value": 46861.243186137224,
+        "formula": "cost of the input"
+      },
+      {
+        "label": "tuple construction",
+        "value": 2450.490098019604,
+        "formula": "980196.0392 rows x 0.0025 per row"
+      }
+    ],
+    "rejectedAlternatives": [],
+    "outputSchema": [
+      {
+        "name": "name",
+        "displayName": "u.name",
+        "qualifier": "u",
+        "type": "STRING",
+        "nullable": true,
+        "derived": false,
+        "relation": 0,
+        "columnIndex": 1
+      },
+      {
+        "name": "amount",
+        "displayName": "o.amount",
+        "qualifier": "o",
+        "type": "FLOAT",
+        "nullable": true,
+        "derived": false,
+        "relation": 1,
+        "columnIndex": 2
+      }
+    ],
+    "relations": [
+      0,
+      1
+    ],
+    "children": [
+      {
+        "type": "PhysicalHashJoin",
+        "id": 7,
+        "logicalNodeId": 3,
+        "logicalOperator": "LogicalJoin",
+        "label": "PhysicalHashJoin [INNER, (u.id = o.user_id), build on left]",
+        "joinType": "INNER",
+        "buildSide": "left",
+        "condition": {
+          "type": "BinaryExpression",
+          "dataType": "BOOLEAN",
+          "display": "(u.id = o.user_id)",
+          "operator": "Equal",
+          "symbol": "=",
+          "left": {
+            "type": "ColumnRef",
+            "dataType": "INTEGER",
+            "display": "u.id",
+            "relation": 0,
+            "columnIndex": 0,
+            "column": "id",
+            "qualifier": "u",
+            "relations": [
+              0
+            ],
+            "location": {
+              "line": 1,
+              "column": 55,
+              "offset": 54,
+              "length": 4
+            }
+          },
+          "right": {
+            "type": "ColumnRef",
+            "dataType": "INTEGER",
+            "display": "o.user_id",
+            "relation": 1,
+            "columnIndex": 1,
+            "column": "user_id",
+            "qualifier": "o",
+            "relations": [
+              1
+            ],
+            "location": {
+              "line": 1,
+              "column": 62,
+              "offset": 61,
+              "length": 9
+            }
+          },
+          "relations": [
+            0,
+            1
+          ],
+          "location": {
+            "line": 1,
+            "column": 55,
+            "offset": 54,
+            "length": 16
+          }
+        },
+        "cardinality": {
+          "estimatedRows": 980196.0392078416,
+          "confidence": "from statistics",
+          "derivation": "89375 x 980196.04 / max(NDV=89375, NDV=80000) = 980196.04"
+        },
+        "cost": {
+          "startupCost": 4707.8125,
+          "totalCost": 46861.243186137224,
+          "units": "cost units (internal to this model; not time, not comparable across systems)"
+        },
+        "operatorOnlyCost": 16937.31558811762,
+        "costBreakdown": [
+          {
+            "label": "build input",
+            "value": 2473.4375,
+            "formula": "cost of the build side, read once (startup)"
+          },
+          {
+            "label": "hash build",
+            "value": 2234.375,
+            "formula": "89375 rows x 0.025 per row inserted (startup)"
+          },
+          {
+            "label": "probe input",
+            "value": 27450.490098019603,
+            "formula": "cost of the probe side"
+          },
+          {
+            "label": "hash probes",
+            "value": 9801.960392078416,
+            "formula": "980196.0392 rows x 0.01 per probe"
+          },
+          {
+            "label": "output tuples",
+            "value": 4900.980196039208,
+            "formula": "980196.0392 rows x 0.005 per row"
+          }
+        ],
+        "rejectedAlternatives": [
+          {
+            "type": "PhysicalNestedLoopJoin",
+            "cost": {
+              "startupCost": 0,
+              "totalCost": 2643498544.708942,
+              "units": "cost units (internal to this model; not time, not comparable across systems)"
+            },
+            "reason": "estimated total cost 2.643e+09 vs 46861.24 for PhysicalHashJoin"
+          }
+        ],
+        "outputSchema": [
+          {
+            "name": "id",
+            "displayName": "u.id",
+            "qualifier": "u",
+            "type": "INTEGER",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 0
+          },
+          {
+            "name": "name",
+            "displayName": "u.name",
+            "qualifier": "u",
+            "type": "STRING",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 1
+          },
+          {
+            "name": "user_id",
+            "displayName": "o.user_id",
+            "qualifier": "o",
+            "type": "INTEGER",
+            "nullable": false,
+            "derived": false,
+            "relation": 1,
+            "columnIndex": 1
+          },
+          {
+            "name": "amount",
+            "displayName": "o.amount",
+            "qualifier": "o",
+            "type": "FLOAT",
+            "nullable": false,
+            "derived": false,
+            "relation": 1,
+            "columnIndex": 2
+          }
+        ],
+        "relations": [
+          0,
+          1
+        ],
+        "children": [
+          {
+            "type": "PhysicalProject",
+            "id": 3,
+            "logicalNodeId": 7,
+            "logicalOperator": "LogicalProject",
+            "label": "PhysicalProject [u.id, u.name]",
+            "projections": [
+              {
+                "type": "ColumnRef",
+                "dataType": "INTEGER",
+                "display": "u.id",
+                "relation": 0,
+                "columnIndex": 0,
+                "column": "id",
+                "qualifier": "u",
+                "relations": [
+                  0
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 1,
+                  "offset": 0,
+                  "length": 0
+                }
+              },
+              {
+                "type": "ColumnRef",
+                "dataType": "STRING",
+                "display": "u.name",
+                "relation": 0,
+                "columnIndex": 1,
+                "column": "name",
+                "qualifier": "u",
+                "relations": [
+                  0
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 1,
+                  "offset": 0,
+                  "length": 0
+                }
+              }
+            ],
+            "outputNames": [
+              "u.id",
+              "u.name"
+            ],
+            "cardinality": {
+              "estimatedRows": 89375,
+              "confidence": "from statistics",
+              "derivation": "100000 rows x 0.893750 selectivity = 89375  [u.age > 25: uniform interpolation over [18, 90] gives 0.902778, scaled by (1 - nullFraction) = 0.99]"
+            },
+            "cost": {
+              "startupCost": 0,
+              "totalCost": 2473.4375,
+              "units": "cost units (internal to this model; not time, not comparable across systems)"
+            },
+            "operatorOnlyCost": 223.4375,
+            "costBreakdown": [
+              {
+                "label": "child",
+                "value": 2250,
+                "formula": "cost of the input"
+              },
+              {
+                "label": "tuple construction",
+                "value": 223.4375,
+                "formula": "89375 rows x 0.0025 per row"
+              }
+            ],
+            "rejectedAlternatives": [],
+            "outputSchema": [
+              {
+                "name": "id",
+                "displayName": "u.id",
+                "qualifier": "u",
+                "type": "INTEGER",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 0
+              },
+              {
+                "name": "name",
+                "displayName": "u.name",
+                "qualifier": "u",
+                "type": "STRING",
+                "nullable": false,
+                "derived": false,
+                "relation": 0,
+                "columnIndex": 1
+              }
+            ],
+            "relations": [
+              0
+            ],
+            "children": [
+              {
+                "type": "PhysicalFilter",
+                "id": 2,
+                "logicalNodeId": 4,
+                "logicalOperator": "LogicalFilter",
+                "label": "PhysicalFilter [(u.age > 25)]",
+                "predicate": {
+                  "type": "BinaryExpression",
+                  "dataType": "BOOLEAN",
+                  "display": "(u.age > 25)",
+                  "operator": "Greater",
+                  "symbol": ">",
+                  "left": {
+                    "type": "ColumnRef",
+                    "dataType": "INTEGER",
+                    "display": "u.age",
+                    "relation": 0,
+                    "columnIndex": 3,
+                    "column": "age",
+                    "qualifier": "u",
+                    "relations": [
+                      0
+                    ],
+                    "location": {
+                      "line": 1,
+                      "column": 78,
+                      "offset": 77,
+                      "length": 5
+                    }
+                  },
+                  "right": {
+                    "type": "Literal",
+                    "dataType": "INTEGER",
+                    "display": "25",
+                    "literalType": "Integer",
+                    "value": 25,
+                    "relations": [],
+                    "location": {
+                      "line": 1,
+                      "column": 86,
+                      "offset": 85,
+                      "length": 2
+                    }
+                  },
+                  "relations": [
+                    0
+                  ],
+                  "location": {
+                    "line": 1,
+                    "column": 78,
+                    "offset": 77,
+                    "length": 10
+                  }
+                },
+                "cardinality": {
+                  "estimatedRows": 89375,
+                  "confidence": "from statistics",
+                  "derivation": "100000 rows x 0.893750 selectivity = 89375  [u.age > 25: uniform interpolation over [18, 90] gives 0.902778, scaled by (1 - nullFraction) = 0.99]"
+                },
+                "cost": {
+                  "startupCost": 0,
+                  "totalCost": 2250,
+                  "units": "cost units (internal to this model; not time, not comparable across systems)"
+                },
+                "operatorOnlyCost": 250,
+                "costBreakdown": [
+                  {
+                    "label": "child",
+                    "value": 2000,
+                    "formula": "cost of the input"
+                  },
+                  {
+                    "label": "predicate evaluation",
+                    "value": 250,
+                    "formula": "100000 input rows x 1 conjunct x 0.0025 per row"
+                  }
+                ],
+                "rejectedAlternatives": [],
+                "outputSchema": [
+                  {
+                    "name": "id",
+                    "displayName": "u.id",
+                    "qualifier": "u",
+                    "type": "INTEGER",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 0
+                  },
+                  {
+                    "name": "name",
+                    "displayName": "u.name",
+                    "qualifier": "u",
+                    "type": "STRING",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 1
+                  },
+                  {
+                    "name": "email",
+                    "displayName": "u.email",
+                    "qualifier": "u",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 2
+                  },
+                  {
+                    "name": "age",
+                    "displayName": "u.age",
+                    "qualifier": "u",
+                    "type": "INTEGER",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 3
+                  },
+                  {
+                    "name": "city",
+                    "displayName": "u.city",
+                    "qualifier": "u",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 4
+                  },
+                  {
+                    "name": "active",
+                    "displayName": "u.active",
+                    "qualifier": "u",
+                    "type": "BOOLEAN",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 5
+                  },
+                  {
+                    "name": "created_at",
+                    "displayName": "u.created_at",
+                    "qualifier": "u",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 0,
+                    "columnIndex": 6
+                  }
+                ],
+                "relations": [
+                  0
+                ],
+                "children": [
+                  {
+                    "type": "PhysicalSeqScan",
+                    "id": 1,
+                    "logicalNodeId": 1,
+                    "logicalOperator": "LogicalScan",
+                    "label": "PhysicalSeqScan [users AS u]",
+                    "table": "users",
+                    "alias": "u",
+                    "relation": 0,
+                    "pageCount": 1000,
+                    "cardinality": {
+                      "estimatedRows": 100000,
+                      "confidence": "from statistics",
+                      "derivation": "rowCount(users) = 100000"
+                    },
+                    "cost": {
+                      "startupCost": 0,
+                      "totalCost": 2000,
+                      "units": "cost units (internal to this model; not time, not comparable across systems)"
+                    },
+                    "operatorOnlyCost": 2000,
+                    "costBreakdown": [
+                      {
+                        "label": "page I/O",
+                        "value": 1000,
+                        "formula": "1000 pages x 1 per page"
+                      },
+                      {
+                        "label": "tuple CPU",
+                        "value": 1000,
+                        "formula": "100000 rows x 0.01 per row"
+                      }
+                    ],
+                    "rejectedAlternatives": [],
+                    "outputSchema": [
+                      {
+                        "name": "id",
+                        "displayName": "u.id",
+                        "qualifier": "u",
+                        "type": "INTEGER",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 0
+                      },
+                      {
+                        "name": "name",
+                        "displayName": "u.name",
+                        "qualifier": "u",
+                        "type": "STRING",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 1
+                      },
+                      {
+                        "name": "email",
+                        "displayName": "u.email",
+                        "qualifier": "u",
+                        "type": "STRING",
+                        "nullable": true,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 2
+                      },
+                      {
+                        "name": "age",
+                        "displayName": "u.age",
+                        "qualifier": "u",
+                        "type": "INTEGER",
+                        "nullable": true,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 3
+                      },
+                      {
+                        "name": "city",
+                        "displayName": "u.city",
+                        "qualifier": "u",
+                        "type": "STRING",
+                        "nullable": true,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 4
+                      },
+                      {
+                        "name": "active",
+                        "displayName": "u.active",
+                        "qualifier": "u",
+                        "type": "BOOLEAN",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 5
+                      },
+                      {
+                        "name": "created_at",
+                        "displayName": "u.created_at",
+                        "qualifier": "u",
+                        "type": "STRING",
+                        "nullable": true,
+                        "derived": false,
+                        "relation": 0,
+                        "columnIndex": 6
+                      }
+                    ],
+                    "relations": [
+                      0
+                    ],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "PhysicalProject",
+            "id": 6,
+            "logicalNodeId": 8,
+            "logicalOperator": "LogicalProject",
+            "label": "PhysicalProject [o.user_id, o.amount]",
+            "projections": [
+              {
+                "type": "ColumnRef",
+                "dataType": "INTEGER",
+                "display": "o.user_id",
+                "relation": 1,
+                "columnIndex": 1,
+                "column": "user_id",
+                "qualifier": "o",
+                "relations": [
+                  1
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 1,
+                  "offset": 0,
+                  "length": 0
+                }
+              },
+              {
+                "type": "ColumnRef",
+                "dataType": "FLOAT",
+                "display": "o.amount",
+                "relation": 1,
+                "columnIndex": 2,
+                "column": "amount",
+                "qualifier": "o",
+                "relations": [
+                  1
+                ],
+                "location": {
+                  "line": 1,
+                  "column": 1,
+                  "offset": 0,
+                  "length": 0
+                }
+              }
+            ],
+            "outputNames": [
+              "o.user_id",
+              "o.amount"
+            ],
+            "cardinality": {
+              "estimatedRows": 980196.0392078416,
+              "confidence": "from statistics",
+              "derivation": "1000000 rows x 0.980196 selectivity = 980196.04  [o.amount > 100: uniform interpolation over [1, 5000] gives 0.980196, scaled by (1 - nullFraction) = 1]"
+            },
+            "cost": {
+              "startupCost": 0,
+              "totalCost": 27450.490098019603,
+              "units": "cost units (internal to this model; not time, not comparable across systems)"
+            },
+            "operatorOnlyCost": 2450.4900980196035,
+            "costBreakdown": [
+              {
+                "label": "child",
+                "value": 25000,
+                "formula": "cost of the input"
+              },
+              {
+                "label": "tuple construction",
+                "value": 2450.490098019604,
+                "formula": "980196.0392 rows x 0.0025 per row"
+              }
+            ],
+            "rejectedAlternatives": [],
+            "outputSchema": [
+              {
+                "name": "user_id",
+                "displayName": "o.user_id",
+                "qualifier": "o",
+                "type": "INTEGER",
+                "nullable": false,
+                "derived": false,
+                "relation": 1,
+                "columnIndex": 1
+              },
+              {
+                "name": "amount",
+                "displayName": "o.amount",
+                "qualifier": "o",
+                "type": "FLOAT",
+                "nullable": false,
+                "derived": false,
+                "relation": 1,
+                "columnIndex": 2
+              }
+            ],
+            "relations": [
+              1
+            ],
+            "children": [
+              {
+                "type": "PhysicalFilter",
+                "id": 5,
+                "logicalNodeId": 6,
+                "logicalOperator": "LogicalFilter",
+                "label": "PhysicalFilter [(o.amount > 100)]",
+                "predicate": {
+                  "type": "BinaryExpression",
+                  "dataType": "BOOLEAN",
+                  "display": "(o.amount > 100)",
+                  "operator": "Greater",
+                  "symbol": ">",
+                  "left": {
+                    "type": "ColumnRef",
+                    "dataType": "FLOAT",
+                    "display": "o.amount",
+                    "relation": 1,
+                    "columnIndex": 2,
+                    "column": "amount",
+                    "qualifier": "o",
+                    "relations": [
+                      1
+                    ],
+                    "location": {
+                      "line": 1,
+                      "column": 93,
+                      "offset": 92,
+                      "length": 8
+                    }
+                  },
+                  "right": {
+                    "type": "Literal",
+                    "dataType": "INTEGER",
+                    "display": "100",
+                    "literalType": "Integer",
+                    "value": 100,
+                    "relations": [],
+                    "location": {
+                      "line": 1,
+                      "column": 104,
+                      "offset": 103,
+                      "length": 3
+                    }
+                  },
+                  "relations": [
+                    1
+                  ],
+                  "location": {
+                    "line": 1,
+                    "column": 93,
+                    "offset": 92,
+                    "length": 14
+                  }
+                },
+                "cardinality": {
+                  "estimatedRows": 980196.0392078416,
+                  "confidence": "from statistics",
+                  "derivation": "1000000 rows x 0.980196 selectivity = 980196.04  [o.amount > 100: uniform interpolation over [1, 5000] gives 0.980196, scaled by (1 - nullFraction) = 1]"
+                },
+                "cost": {
+                  "startupCost": 0,
+                  "totalCost": 25000,
+                  "units": "cost units (internal to this model; not time, not comparable across systems)"
+                },
+                "operatorOnlyCost": 2500,
+                "costBreakdown": [
+                  {
+                    "label": "child",
+                    "value": 22500,
+                    "formula": "cost of the input"
+                  },
+                  {
+                    "label": "predicate evaluation",
+                    "value": 2500,
+                    "formula": "1000000 input rows x 1 conjunct x 0.0025 per row"
+                  }
+                ],
+                "rejectedAlternatives": [],
+                "outputSchema": [
+                  {
+                    "name": "id",
+                    "displayName": "o.id",
+                    "qualifier": "o",
+                    "type": "INTEGER",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 0
+                  },
+                  {
+                    "name": "user_id",
+                    "displayName": "o.user_id",
+                    "qualifier": "o",
+                    "type": "INTEGER",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 1
+                  },
+                  {
+                    "name": "amount",
+                    "displayName": "o.amount",
+                    "qualifier": "o",
+                    "type": "FLOAT",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 2
+                  },
+                  {
+                    "name": "status",
+                    "displayName": "o.status",
+                    "qualifier": "o",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 3
+                  },
+                  {
+                    "name": "created_at",
+                    "displayName": "o.created_at",
+                    "qualifier": "o",
+                    "type": "STRING",
+                    "nullable": true,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 4
+                  },
+                  {
+                    "name": "product_id",
+                    "displayName": "o.product_id",
+                    "qualifier": "o",
+                    "type": "INTEGER",
+                    "nullable": false,
+                    "derived": false,
+                    "relation": 1,
+                    "columnIndex": 5
+                  }
+                ],
+                "relations": [
+                  1
+                ],
+                "children": [
+                  {
+                    "type": "PhysicalSeqScan",
+                    "id": 4,
+                    "logicalNodeId": 2,
+                    "logicalOperator": "LogicalScan",
+                    "label": "PhysicalSeqScan [orders AS o]",
+                    "table": "orders",
+                    "alias": "o",
+                    "relation": 1,
+                    "pageCount": 12500,
+                    "cardinality": {
+                      "estimatedRows": 1000000,
+                      "confidence": "from statistics",
+                      "derivation": "rowCount(orders) = 1000000"
+                    },
+                    "cost": {
+                      "startupCost": 0,
+                      "totalCost": 22500,
+                      "units": "cost units (internal to this model; not time, not comparable across systems)"
+                    },
+                    "operatorOnlyCost": 22500,
+                    "costBreakdown": [
+                      {
+                        "label": "page I/O",
+                        "value": 12500,
+                        "formula": "12500 pages x 1 per page"
+                      },
+                      {
+                        "label": "tuple CPU",
+                        "value": 10000,
+                        "formula": "1000000 rows x 0.01 per row"
+                      }
+                    ],
+                    "rejectedAlternatives": [],
+                    "outputSchema": [
+                      {
+                        "name": "id",
+                        "displayName": "o.id",
+                        "qualifier": "o",
+                        "type": "INTEGER",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 1,
+                        "columnIndex": 0
+                      },
+                      {
+                        "name": "user_id",
+                        "displayName": "o.user_id",
+                        "qualifier": "o",
+                        "type": "INTEGER",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 1,
+                        "columnIndex": 1
+                      },
+                      {
+                        "name": "amount",
+                        "displayName": "o.amount",
+                        "qualifier": "o",
+                        "type": "FLOAT",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 1,
+                        "columnIndex": 2
+                      },
+                      {
+                        "name": "status",
+                        "displayName": "o.status",
+                        "qualifier": "o",
+                        "type": "STRING",
+                        "nullable": true,
+                        "derived": false,
+                        "relation": 1,
+                        "columnIndex": 3
+                      },
+                      {
+                        "name": "created_at",
+                        "displayName": "o.created_at",
+                        "qualifier": "o",
+                        "type": "STRING",
+                        "nullable": true,
+                        "derived": false,
+                        "relation": 1,
+                        "columnIndex": 4
+                      },
+                      {
+                        "name": "product_id",
+                        "displayName": "o.product_id",
+                        "qualifier": "o",
+                        "type": "INTEGER",
+                        "nullable": false,
+                        "derived": false,
+                        "relation": 1,
+                        "columnIndex": 5
+                      }
+                    ],
+                    "relations": [
+                      1
+                    ],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "physicalOperatorSelection": [
+    {
+      "sequence": 1,
+      "pass": 0,
+      "rule": "PhysicalOperatorSelection",
+      "outcome": "PhysicalOperatorSelected",
+      "predicate": "(u.id = o.user_id)",
+      "fromNode": 3,
+      "toNode": 3,
+      "affectedNodes": [
+        3
+      ],
+      "before": "LogicalJoin #3 over 89375 x 980196.0 rows",
+      "after": "PhysicalHashJoin, estimated cost 46861.24 for an estimated 980196.0 output rows",
+      "reason": "Two physical implementations were generated and costed. PhysicalHashJoin = 46861.24; PhysicalNestedLoopJoin = 2.643e+09. PhysicalHashJoin was selected because it has the lower estimated total cost under the current cost model, building the hash table on the left input (89375 rows, the smaller of the two). These are ESTIMATES in cost units derived from the supplied statistics, not measurements: no execution has taken place.",
+      "costImpact": {
+        "rowsBefore": null,
+        "rowsAfter": 980196.0392078416,
+        "costBefore": 2643498544.708942,
+        "costAfter": 46861.243186137224
+      }
+    }
+  ],
+  "costSummary": {
+    "estimatedRows": 980196.0392078416,
+    "estimatedTotalCost": 49311.73328415683,
+    "estimatedStartupCost": 4707.8125,
+    "confidence": "from statistics",
+    "anyDefaultedEstimate": false,
+    "statisticsSource": "sample statistics",
+    "usingSampleStatistics": true,
+    "costUnits": "Internal cost units. Not milliseconds, not I/O operations, and not comparable with any other system's cost numbers. Nothing was executed.",
+    "logicalNodeCount": 8,
+    "physicalNodeCount": 8
+  },
+  "warnings": [
+    "No statistics were supplied, so the built-in sample statistics were used. The costs describe the fixture database, not yours."
+  ],
+  "success": true
+}

@@ -31,6 +31,7 @@ add_executable(qpe_tests
     unit/sql_policy_test.cpp
     unit/database_test.cpp
     unit/comparison_test.cpp
+    unit/serialize_postgres_test.cpp
     unit/wasm_api_test.cpp
     unit/postgres_live_test.cpp
     unit/pushdown_property_test.cpp

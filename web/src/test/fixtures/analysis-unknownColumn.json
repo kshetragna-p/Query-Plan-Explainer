@@ -1,0 +1,59 @@
+{
+  "contractVersion": 1,
+  "engineVersion": "0.7.0",
+  "sql": "SELECT u.nope FROM users u",
+  "statementKind": "SELECT",
+  "executesQuery": false,
+  "ast": {
+    "type": "SelectStatement",
+    "selectAll": false,
+    "select": [
+      {
+        "type": "SelectItem",
+        "expression": {
+          "type": "ColumnRef",
+          "table": "u",
+          "column": "nope",
+          "location": {
+            "line": 1,
+            "column": 8,
+            "offset": 7,
+            "length": 6
+          }
+        },
+        "alias": null
+      }
+    ],
+    "from": {
+      "type": "Table",
+      "name": "users",
+      "alias": "u"
+    },
+    "joins": [],
+    "where": null,
+    "groupBy": [],
+    "orderBy": [],
+    "limit": null
+  },
+  "success": false,
+  "error": {
+    "type": "SemanticError",
+    "message": "Column 'nope' does not exist in 'u'",
+    "line": 1,
+    "column": 8,
+    "offset": 7,
+    "length": 6
+  },
+  "diagnostics": [
+    {
+      "stage": "binder",
+      "type": "SemanticError",
+      "message": "Column 'nope' does not exist in 'u'",
+      "line": 1,
+      "column": 8,
+      "offset": 7,
+      "length": 6,
+      "rendered": "Binding error at line 1, column 8:\nColumn 'nope' does not exist in 'u'.\n  SELECT u.nope FROM users u\n         ^^^^^^\n"
+    }
+  ]
+}

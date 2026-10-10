@@ -335,6 +335,20 @@ check('a non-ASCII literal round-trips', unicode.success === true);
 check('the non-ASCII literal survives serialization',
   JSON.stringify(unicode).includes('Zürich'));
 
+// ---- the wrapper's own loader ----
+//
+// Everything above instantiates the module with an import table THIS FILE builds. That
+// is the right way to test the C ABI, and it is exactly why it could not catch a bug in
+// `QueryEngine`'s own WASI stubs: the test was supplying the thing under test. It did
+// not catch one, either — the wrapper hardcoded eleven stub names, was missing
+// `fd_prestat_get` and `fd_prestat_dir_name`, and so failed to instantiate in a
+// browser while all 51 checks here passed.
+//
+// The wrapper's loader is therefore tested in `web/src/engine/engineLoader.test.ts`,
+// which runs under Vitest and can import TypeScript directly. Node cannot import
+// `queryEngine.ts` here without a build step, and adding one to this file would make
+// the C-ABI smoke test depend on a TypeScript toolchain it otherwise does not need.
+
 // ---- summary ----
 console.log(`\n${'='.repeat(64)}`);
 console.log(`${passed} passed, ${failed} failed`);

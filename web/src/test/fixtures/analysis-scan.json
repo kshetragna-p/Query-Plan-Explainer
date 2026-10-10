@@ -1,0 +1,877 @@
+{
+  "contractVersion": 1,
+  "engineVersion": "0.7.0",
+  "sql": "SELECT name FROM users",
+  "statementKind": "SELECT",
+  "executesQuery": false,
+  "ast": {
+    "type": "SelectStatement",
+    "selectAll": false,
+    "select": [
+      {
+        "type": "SelectItem",
+        "expression": {
+          "type": "ColumnRef",
+          "table": null,
+          "column": "name",
+          "location": {
+            "line": 1,
+            "column": 8,
+            "offset": 7,
+            "length": 4
+          }
+        },
+        "alias": null
+      }
+    ],
+    "from": {
+      "type": "Table",
+      "name": "users",
+      "alias": null
+    },
+    "joins": [],
+    "where": null,
+    "groupBy": [],
+    "orderBy": [],
+    "limit": null
+  },
+  "relationalAlgebra": {
+    "notation": "π_{users.name}(users)",
+    "tree": "π [users.name]\n└── users\n",
+    "expression": {
+      "type": "Projection",
+      "symbol": "π",
+      "projections": [
+        {
+          "type": "ColumnRef",
+          "dataType": "STRING",
+          "display": "users.name",
+          "relation": 0,
+          "columnIndex": 1,
+          "column": "name",
+          "qualifier": "users",
+          "relations": [
+            0
+          ],
+          "location": {
+            "line": 1,
+            "column": 8,
+            "offset": 7,
+            "length": 4
+          }
+        }
+      ],
+      "outputNames": [
+        "users.name"
+      ],
+      "children": [
+        {
+          "type": "TableScan",
+          "symbol": "",
+          "table": "users",
+          "alias": "users",
+          "relation": 0,
+          "children": []
+        }
+      ]
+    }
+  },
+  "logicalPlan": {
+    "type": "LogicalProject",
+    "id": 2,
+    "algebraOperator": "Projection",
+    "label": "LogicalProject [users.name]",
+    "projections": [
+      {
+        "type": "ColumnRef",
+        "dataType": "STRING",
+        "display": "users.name",
+        "relation": 0,
+        "columnIndex": 1,
+        "column": "name",
+        "qualifier": "users",
+        "relations": [
+          0
+        ],
+        "location": {
+          "line": 1,
+          "column": 8,
+          "offset": 7,
+          "length": 4
+        }
+      }
+    ],
+    "outputNames": [
+      "users.name"
+    ],
+    "outputSchema": [
+      {
+        "name": "name",
+        "displayName": "users.name",
+        "qualifier": "users",
+        "type": "STRING",
+        "nullable": true,
+        "derived": false,
+        "relation": 0,
+        "columnIndex": 1
+      }
+    ],
+    "relations": [
+      0
+    ],
+    "estimates": {
+      "rows": null,
+      "startupCost": null,
+      "totalCost": null,
+      "actualRows": null,
+      "actualTimeMs": null
+    },
+    "children": [
+      {
+        "type": "LogicalScan",
+        "id": 1,
+        "algebraOperator": "TableScan",
+        "label": "LogicalScan [users]",
+        "table": "users",
+        "alias": "users",
+        "relation": 0,
+        "outputSchema": [
+          {
+            "name": "id",
+            "displayName": "users.id",
+            "qualifier": "users",
+            "type": "INTEGER",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 0
+          },
+          {
+            "name": "name",
+            "displayName": "users.name",
+            "qualifier": "users",
+            "type": "STRING",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 1
+          },
+          {
+            "name": "email",
+            "displayName": "users.email",
+            "qualifier": "users",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 2
+          },
+          {
+            "name": "age",
+            "displayName": "users.age",
+            "qualifier": "users",
+            "type": "INTEGER",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 3
+          },
+          {
+            "name": "city",
+            "displayName": "users.city",
+            "qualifier": "users",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 4
+          },
+          {
+            "name": "active",
+            "displayName": "users.active",
+            "qualifier": "users",
+            "type": "BOOLEAN",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 5
+          },
+          {
+            "name": "created_at",
+            "displayName": "users.created_at",
+            "qualifier": "users",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 6
+          }
+        ],
+        "relations": [
+          0
+        ],
+        "estimates": {
+          "rows": null,
+          "startupCost": null,
+          "totalCost": null,
+          "actualRows": null,
+          "actualTimeMs": null
+        },
+        "children": []
+      }
+    ]
+  },
+  "optimization": {
+    "originalPlan": {
+      "type": "LogicalProject",
+      "id": 2,
+      "algebraOperator": "Projection",
+      "label": "LogicalProject [users.name]",
+      "projections": [
+        {
+          "type": "ColumnRef",
+          "dataType": "STRING",
+          "display": "users.name",
+          "relation": 0,
+          "columnIndex": 1,
+          "column": "name",
+          "qualifier": "users",
+          "relations": [
+            0
+          ],
+          "location": {
+            "line": 1,
+            "column": 8,
+            "offset": 7,
+            "length": 4
+          }
+        }
+      ],
+      "outputNames": [
+        "users.name"
+      ],
+      "outputSchema": [
+        {
+          "name": "name",
+          "displayName": "users.name",
+          "qualifier": "users",
+          "type": "STRING",
+          "nullable": true,
+          "derived": false,
+          "relation": 0,
+          "columnIndex": 1
+        }
+      ],
+      "relations": [
+        0
+      ],
+      "estimates": {
+        "rows": null,
+        "startupCost": null,
+        "totalCost": null,
+        "actualRows": null,
+        "actualTimeMs": null
+      },
+      "children": [
+        {
+          "type": "LogicalScan",
+          "id": 1,
+          "algebraOperator": "TableScan",
+          "label": "LogicalScan [users]",
+          "table": "users",
+          "alias": "users",
+          "relation": 0,
+          "outputSchema": [
+            {
+              "name": "id",
+              "displayName": "users.id",
+              "qualifier": "users",
+              "type": "INTEGER",
+              "nullable": false,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 0
+            },
+            {
+              "name": "name",
+              "displayName": "users.name",
+              "qualifier": "users",
+              "type": "STRING",
+              "nullable": false,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 1
+            },
+            {
+              "name": "email",
+              "displayName": "users.email",
+              "qualifier": "users",
+              "type": "STRING",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 2
+            },
+            {
+              "name": "age",
+              "displayName": "users.age",
+              "qualifier": "users",
+              "type": "INTEGER",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 3
+            },
+            {
+              "name": "city",
+              "displayName": "users.city",
+              "qualifier": "users",
+              "type": "STRING",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 4
+            },
+            {
+              "name": "active",
+              "displayName": "users.active",
+              "qualifier": "users",
+              "type": "BOOLEAN",
+              "nullable": false,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 5
+            },
+            {
+              "name": "created_at",
+              "displayName": "users.created_at",
+              "qualifier": "users",
+              "type": "STRING",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 6
+            }
+          ],
+          "relations": [
+            0
+          ],
+          "estimates": {
+            "rows": null,
+            "startupCost": null,
+            "totalCost": null,
+            "actualRows": null,
+            "actualTimeMs": null
+          },
+          "children": []
+        }
+      ]
+    },
+    "optimizedPlan": {
+      "type": "LogicalProject",
+      "id": 2,
+      "algebraOperator": "Projection",
+      "label": "LogicalProject [users.name]",
+      "projections": [
+        {
+          "type": "ColumnRef",
+          "dataType": "STRING",
+          "display": "users.name",
+          "relation": 0,
+          "columnIndex": 1,
+          "column": "name",
+          "qualifier": "users",
+          "relations": [
+            0
+          ],
+          "location": {
+            "line": 1,
+            "column": 8,
+            "offset": 7,
+            "length": 4
+          }
+        }
+      ],
+      "outputNames": [
+        "users.name"
+      ],
+      "outputSchema": [
+        {
+          "name": "name",
+          "displayName": "users.name",
+          "qualifier": "users",
+          "type": "STRING",
+          "nullable": true,
+          "derived": false,
+          "relation": 0,
+          "columnIndex": 1
+        }
+      ],
+      "relations": [
+        0
+      ],
+      "estimates": {
+        "rows": null,
+        "startupCost": null,
+        "totalCost": null,
+        "actualRows": null,
+        "actualTimeMs": null
+      },
+      "children": [
+        {
+          "type": "LogicalScan",
+          "id": 1,
+          "algebraOperator": "TableScan",
+          "label": "LogicalScan [users]",
+          "table": "users",
+          "alias": "users",
+          "relation": 0,
+          "outputSchema": [
+            {
+              "name": "id",
+              "displayName": "users.id",
+              "qualifier": "users",
+              "type": "INTEGER",
+              "nullable": false,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 0
+            },
+            {
+              "name": "name",
+              "displayName": "users.name",
+              "qualifier": "users",
+              "type": "STRING",
+              "nullable": false,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 1
+            },
+            {
+              "name": "email",
+              "displayName": "users.email",
+              "qualifier": "users",
+              "type": "STRING",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 2
+            },
+            {
+              "name": "age",
+              "displayName": "users.age",
+              "qualifier": "users",
+              "type": "INTEGER",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 3
+            },
+            {
+              "name": "city",
+              "displayName": "users.city",
+              "qualifier": "users",
+              "type": "STRING",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 4
+            },
+            {
+              "name": "active",
+              "displayName": "users.active",
+              "qualifier": "users",
+              "type": "BOOLEAN",
+              "nullable": false,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 5
+            },
+            {
+              "name": "created_at",
+              "displayName": "users.created_at",
+              "qualifier": "users",
+              "type": "STRING",
+              "nullable": true,
+              "derived": false,
+              "relation": 0,
+              "columnIndex": 6
+            }
+          ],
+          "relations": [
+            0
+          ],
+          "estimates": {
+            "rows": null,
+            "startupCost": null,
+            "totalCost": null,
+            "actualRows": null,
+            "actualTimeMs": null
+          },
+          "children": []
+        }
+      ]
+    },
+    "events": [],
+    "summary": {
+      "passes": 1,
+      "reachedFixpoint": true,
+      "rulesApplied": [],
+      "pushed": 0,
+      "mergedIntoJoin": 0,
+      "filtersMerged": 0,
+      "columnsPruned": 0,
+      "joinsReordered": 0,
+      "blocked": 0,
+      "fellBack": false,
+      "validationErrors": [],
+      "costEstimator": "StatisticsCostEstimator (sample statistics)",
+      "costEstimatesAreReal": true
+    },
+    "trace": []
+  },
+  "optimizedPlan": {
+    "type": "LogicalProject",
+    "id": 2,
+    "algebraOperator": "Projection",
+    "label": "LogicalProject [users.name]",
+    "projections": [
+      {
+        "type": "ColumnRef",
+        "dataType": "STRING",
+        "display": "users.name",
+        "relation": 0,
+        "columnIndex": 1,
+        "column": "name",
+        "qualifier": "users",
+        "relations": [
+          0
+        ],
+        "location": {
+          "line": 1,
+          "column": 8,
+          "offset": 7,
+          "length": 4
+        }
+      }
+    ],
+    "outputNames": [
+      "users.name"
+    ],
+    "outputSchema": [
+      {
+        "name": "name",
+        "displayName": "users.name",
+        "qualifier": "users",
+        "type": "STRING",
+        "nullable": true,
+        "derived": false,
+        "relation": 0,
+        "columnIndex": 1
+      }
+    ],
+    "relations": [
+      0
+    ],
+    "estimates": {
+      "rows": null,
+      "startupCost": null,
+      "totalCost": null,
+      "actualRows": null,
+      "actualTimeMs": null
+    },
+    "children": [
+      {
+        "type": "LogicalScan",
+        "id": 1,
+        "algebraOperator": "TableScan",
+        "label": "LogicalScan [users]",
+        "table": "users",
+        "alias": "users",
+        "relation": 0,
+        "outputSchema": [
+          {
+            "name": "id",
+            "displayName": "users.id",
+            "qualifier": "users",
+            "type": "INTEGER",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 0
+          },
+          {
+            "name": "name",
+            "displayName": "users.name",
+            "qualifier": "users",
+            "type": "STRING",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 1
+          },
+          {
+            "name": "email",
+            "displayName": "users.email",
+            "qualifier": "users",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 2
+          },
+          {
+            "name": "age",
+            "displayName": "users.age",
+            "qualifier": "users",
+            "type": "INTEGER",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 3
+          },
+          {
+            "name": "city",
+            "displayName": "users.city",
+            "qualifier": "users",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 4
+          },
+          {
+            "name": "active",
+            "displayName": "users.active",
+            "qualifier": "users",
+            "type": "BOOLEAN",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 5
+          },
+          {
+            "name": "created_at",
+            "displayName": "users.created_at",
+            "qualifier": "users",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 6
+          }
+        ],
+        "relations": [
+          0
+        ],
+        "estimates": {
+          "rows": null,
+          "startupCost": null,
+          "totalCost": null,
+          "actualRows": null,
+          "actualTimeMs": null
+        },
+        "children": []
+      }
+    ]
+  },
+  "physicalPlan": {
+    "type": "PhysicalProject",
+    "id": 2,
+    "logicalNodeId": 2,
+    "logicalOperator": "LogicalProject",
+    "label": "PhysicalProject [users.name]",
+    "projections": [
+      {
+        "type": "ColumnRef",
+        "dataType": "STRING",
+        "display": "users.name",
+        "relation": 0,
+        "columnIndex": 1,
+        "column": "name",
+        "qualifier": "users",
+        "relations": [
+          0
+        ],
+        "location": {
+          "line": 1,
+          "column": 8,
+          "offset": 7,
+          "length": 4
+        }
+      }
+    ],
+    "outputNames": [
+      "users.name"
+    ],
+    "cardinality": {
+      "estimatedRows": 100000,
+      "confidence": "from statistics",
+      "derivation": "rowCount(users) = 100000"
+    },
+    "cost": {
+      "startupCost": 0,
+      "totalCost": 2250,
+      "units": "cost units (internal to this model; not time, not comparable across systems)"
+    },
+    "operatorOnlyCost": 250,
+    "costBreakdown": [
+      {
+        "label": "child",
+        "value": 2000,
+        "formula": "cost of the input"
+      },
+      {
+        "label": "tuple construction",
+        "value": 250,
+        "formula": "100000 rows x 0.0025 per row"
+      }
+    ],
+    "rejectedAlternatives": [],
+    "outputSchema": [
+      {
+        "name": "name",
+        "displayName": "users.name",
+        "qualifier": "users",
+        "type": "STRING",
+        "nullable": true,
+        "derived": false,
+        "relation": 0,
+        "columnIndex": 1
+      }
+    ],
+    "relations": [
+      0
+    ],
+    "children": [
+      {
+        "type": "PhysicalSeqScan",
+        "id": 1,
+        "logicalNodeId": 1,
+        "logicalOperator": "LogicalScan",
+        "label": "PhysicalSeqScan [users]",
+        "table": "users",
+        "alias": "users",
+        "relation": 0,
+        "pageCount": 1000,
+        "cardinality": {
+          "estimatedRows": 100000,
+          "confidence": "from statistics",
+          "derivation": "rowCount(users) = 100000"
+        },
+        "cost": {
+          "startupCost": 0,
+          "totalCost": 2000,
+          "units": "cost units (internal to this model; not time, not comparable across systems)"
+        },
+        "operatorOnlyCost": 2000,
+        "costBreakdown": [
+          {
+            "label": "page I/O",
+            "value": 1000,
+            "formula": "1000 pages x 1 per page"
+          },
+          {
+            "label": "tuple CPU",
+            "value": 1000,
+            "formula": "100000 rows x 0.01 per row"
+          }
+        ],
+        "rejectedAlternatives": [],
+        "outputSchema": [
+          {
+            "name": "id",
+            "displayName": "users.id",
+            "qualifier": "users",
+            "type": "INTEGER",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 0
+          },
+          {
+            "name": "name",
+            "displayName": "users.name",
+            "qualifier": "users",
+            "type": "STRING",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 1
+          },
+          {
+            "name": "email",
+            "displayName": "users.email",
+            "qualifier": "users",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 2
+          },
+          {
+            "name": "age",
+            "displayName": "users.age",
+            "qualifier": "users",
+            "type": "INTEGER",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 3
+          },
+          {
+            "name": "city",
+            "displayName": "users.city",
+            "qualifier": "users",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 4
+          },
+          {
+            "name": "active",
+            "displayName": "users.active",
+            "qualifier": "users",
+            "type": "BOOLEAN",
+            "nullable": false,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 5
+          },
+          {
+            "name": "created_at",
+            "displayName": "users.created_at",
+            "qualifier": "users",
+            "type": "STRING",
+            "nullable": true,
+            "derived": false,
+            "relation": 0,
+            "columnIndex": 6
+          }
+        ],
+        "relations": [
+          0
+        ],
+        "children": []
+      }
+    ]
+  },
+  "physicalOperatorSelection": [],
+  "costSummary": {
+    "estimatedRows": 100000,
+    "estimatedTotalCost": 2250,
+    "estimatedStartupCost": 0,
+    "confidence": "from statistics",
+    "anyDefaultedEstimate": false,
+    "statisticsSource": "sample statistics",
+    "usingSampleStatistics": true,
+    "costUnits": "Internal cost units. Not milliseconds, not I/O operations, and not comparable with any other system's cost numbers. Nothing was executed.",
+    "logicalNodeCount": 2,
+    "physicalNodeCount": 2
+  },
+  "warnings": [
+    "No statistics were supplied, so the built-in sample statistics were used. The costs describe the fixture database, not yours."
+  ],
+  "success": true
+}

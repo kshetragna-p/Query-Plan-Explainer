@@ -13,6 +13,18 @@ wasm/dist/
 # is what makes `npm ci` reproduce the exact toolchain that was verified.
 node_modules/
 ts/node_modules/
+web/node_modules/
+web/dist/
+
+# Build artifacts of the engine, copied in for the frontend to fetch at runtime.
+# Written by scripts/sync-wasm.sh; never edited, never committed.
+web/public/qpe.wasm
+web/public/qpe.js
+web/public/build-info.json
+
+# Screenshots the end-to-end run writes. The ones under docs/screenshots/ are
+# committed on purpose; these are scratch.
+web/e2e/screenshots/
 
 # Editor and OS noise
 .vscode/

@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+
+    /* The same settings the Milestone 7 wrapper uses, for the same reason: a plan tree
+       is full of optional fields and indexed access, and these two are what force the
+       absent cases to be handled rather than crashing on a leaf node. */
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": false,
+
+    "allowImportingTsExtensions": false,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    // `node` is needed for two files that legitimately run under Node: vite.config.ts,
+    // and the shared wrapper in ../ts/src, which branches on `process` to decide
+    // whether a leading slash means a filesystem path.
+    "types": ["vitest/globals", "node"],
+
+    "baseUrl": ".",
+    "paths": { "@engine/*": ["../ts/src/*"] }
+  },
+  "include": ["src", "vite.config.ts", "vitest.setup.ts", "../ts/src"]
+}

@@ -45,6 +45,7 @@ add_library(qpe_core STATIC
     src/json/serialize_plan.cpp
     src/json/serialize_optimizer.cpp
     src/json/serialize_physical.cpp
+    src/json/serialize_postgres.cpp
     src/db/database.cpp
     src/db/sql_policy.cpp
     src/db/fake_adapter.cpp
