@@ -161,7 +161,7 @@ make bench
 make bench-report                              # regenerates docs/benchmark-results.md
 
 # Or the two aggregates
-make verify                                    # everything that needs no database
+make verify                                    # C++ and secrets; compiler and CMake only
 make verify-all                                # everything except the browser run
 ```
 
@@ -390,6 +390,30 @@ editing it would be falsifying history.
 
 ---
 
+### 6.9 `make verify` broken on a fresh clone by this milestone's own change
+
+**Found by:** extracting the release archive into an empty directory and running the
+documented commands, rather than assuming they still worked. **Severity:** a fresh clone
+could not run the project's own entry-level verification.
+
+Wiring `audit` into `make verify` (§1, *Developer commands*) looked like an improvement and
+was a regression. `verify` is contracted to run with nothing but a C++ compiler and CMake;
+`audit` needs `wasm/dist/qpe.wasm`, which needs the wasi-sdk toolchain and is not in the
+repository. On a clean checkout `make verify` printed *"No module yet"* and exited 1.
+
+**Root cause:** a target was added to an aggregate whose stated precondition it does not
+meet.
+**Fix:** `audit` removed from `verify` and left in `verify-all`, which already requires the
+module through `ts-test` → `wasm-smoke`. The Makefile now carries a comment saying why,
+`make help` says `audit` needs `make wasm` first, and `verify`'s closing message names the
+toolchain as well as the database.
+**Verified:** `make verify` is green on a fresh extraction of the delivered archive (§10).
+
+This one is worth stating plainly because the mistake was mine and it was made *while
+tidying up*. An aggregate target is a promise about preconditions, and adding a step to it
+changes the promise. It was caught only because the clean-checkout claim in §10 was
+actually executed instead of written.
+
 ## 7. Security: making a documented layer real
 
 Milestone 7's documentation described three layers of read-only enforcement. Only two
@@ -499,8 +523,11 @@ Honest list. Each is a design boundary, not an oversight, except where noted.
 
 ## 10. Clean-checkout instructions
 
-Verified by extracting the delivered archive into an empty directory and running these
-commands from scratch.
+**Actually executed**, not transcribed: the delivered archive was extracted into an empty
+directory and these commands were run there. Steps 1 and the `make verify` aggregate were
+run twice — the first run is what found §6.9 — and the results below are from the second,
+after the fix. The build was clean (0 warnings) and the suite reported exactly the counts
+shown.
 
 ```bash
 # Prerequisites: a C++17 compiler, CMake ≥ 3.16, Node ≥ 18.
@@ -528,8 +555,8 @@ node server/qpe-server.mjs &       # the database API
 node web/e2e/browser-check.mjs     # 33 checks in a real browser
 
 # Or just:
-make verify                        # everything that needs no database
-make verify-all                    # everything except the browser run
+make verify                        # C++ and secrets; needs only a compiler and CMake
+make verify-all                    # everything except the browser run (needs wasm + database)
 ```
 
 **No step requires a credential.** The local cluster uses trust authentication over a Unix

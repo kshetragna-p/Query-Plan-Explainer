@@ -323,8 +323,9 @@ PostgreSQL emits an MCV list and no histogram.
 | `make ui-build` | Type-check and build the interface for production |
 | `make demo` | Analysis, then PostgreSQL's plan, then the comparison |
 | `make demo-safety` | The read-only gate refusing destructive SQL |
-| `make verify` | Everything that needs no database |
-| `make verify-all` | Everything, including live-database and frontend checks |
+| `make verify` | C++ suite and the secret check — runs on a fresh clone with only a compiler and CMake |
+| `make verify-all` | Everything, including the cross-stage audit, live-database and frontend checks (needs `make wasm` and a database) |
+| `make audit` | The cross-stage audit alone (needs `make wasm` first) |
 | `make e2e` | The browser run (needs the three processes up) |
 
 ## 12. Example queries and what they show
