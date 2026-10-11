@@ -188,7 +188,9 @@ Every row below is the output of the command named, run in this environment on
 | Frontend production build | `npx vite build` | **Succeeds.** 336 modules; 84 kB app + 367 kB graph + 443 kB editor (25 / 119 / 147 kB gzipped) |
 | HTTP boundary | `node --test server/qpe-server.test.mjs` | **22 / 22 pass**, 5 suites |
 | Browser, end to end | `node web/e2e/browser-check.mjs` | **33 / 33 pass** — real Chromium, real `.wasm`, real PostgreSQL, real `EXPLAIN ANALYZE` |
-| Read-only gate | `make demo-safety` | **13 / 13 destructive statements refused**, each with the rule that refused it; `users` 50,000 and `orders` 200,000 rows unchanged afterwards |
+| Read-only gate, layer 1 | `./build/tests/qpe_tests --gtest_filter='PostgresLive.DestructiveStatementsAreRefusedAndTheDataSurvives'` | **11 / 11 destructive statements refused** as `RejectedByPolicy`, with `count(*)` on `users` asserted unchanged in the same test |
+| Read-only gate, layer 3 | `--gtest_filter='PostgresLive.PostgresItselfRefusesAWriteFromTheReadOnlyRole'` | **5 / 5 writes refused by PostgreSQL itself** when connected as `qpe_ro` through `executeInternal`, bypassing layers 1 and 2 |
+| Read-only gate, demonstration | `make demo-safety` | **6 / 6 refused**, each printing the rule that refused it. This is a presentation subset of the 11 above, not a separate result |
 | Secrets | `make check-secrets` | **5 / 5 ok** |
 | Aggregate | `make verify-all` | **Green** |
 | Documentation links | 52 markdown files scanned | **0 broken relative links** |
@@ -382,6 +384,16 @@ Six figures across `README.md`, `ARCHITECTURE.md`, `INTERVIEW_GUIDE.md` and
 (1.86× → ≈1.87×), the join-DP split (479/535 µs → ≈537/55 µs in `Release`), the relation
 cap timing (8 ms → ≈7 ms), and the live-database test count (24 → 27).
 
+**A seventh was worse than stale — it was untraceable.** Both this report and `README.md`
+claimed "13 / 13 destructive statements refused". No command in the repository produces
+13. `make demo-safety` prints **6**; the layer-1 live test covers **11** and asserts
+`count(*)` unchanged in the same test; the layer-3 test covers **5** writes refused by
+PostgreSQL itself. The figure was a number I had carried forward without a source, which
+is the exact failure the milestone rules name, and it was caught only by trying to
+re-derive it from a command. All three figures are now stated separately with the command
+that produces each, and the demonstration subset is labelled as a subset rather than a
+fourth result.
+
 **Fix:** all re-measured and corrected; the claims now name the command and the build type
 that produced them, and `docs/benchmark-results.md` gained a *Which of these numbers are
 reproducible* section (§5.4) so the next reader knows which digits to trust. The
@@ -422,7 +434,7 @@ stops anyone looking.
 
 | Layer | What it is | Status |
 |---|---|---|
-| 1. `SqlPolicy` | A fail-closed *allowlist* of statement kinds, over the project's own parser — not a blocklist of bad words. Comments and string literals are blanked before classification (`stripCommentsAndBlankLiterals`), so `SELECT 1; /*x*/ DROP` cannot smuggle a second statement past it | Was already real. 13 / 13 destructive statements refused, each naming its rule |
+| 1. `SqlPolicy` | A fail-closed *allowlist* of statement kinds, over the project's own parser — not a blocklist of bad words. Comments and string literals are blanked before classification (`stripCommentsAndBlankLiterals`), so `SELECT 1; /*x*/ DROP` cannot smuggle a second statement past it | Was already real. **11 / 11** destructive statements refused as `RejectedByPolicy`, with the row count asserted unchanged in the same test; `make demo-safety` prints 6 of them with the rule that refused each |
 | 2. `default_transaction_read_only` | Set on the session, so even a statement that got past layer 1 cannot write | Was already real |
 | 3. A database role with no write privilege | **Created in this milestone.** `db/readonly-role.sql`: `qpe_ro` with `LOGIN NOINHERIT`, `REVOKE ALL` then `GRANT CONNECT`, `USAGE`, `SELECT`, `ALTER DEFAULT PRIVILEGES` for future tables, and `REVOKE CREATE ON SCHEMA public` | **Now real and tested** |
 
@@ -464,7 +476,7 @@ Organized by verification area, with the label applied per check.
 | 7 | HTTP boundary behaves | **PASS** | 22 / 22 |
 | 8 | End-to-end in a real browser | **PASS** | 33 / 33 against real wasm + real PostgreSQL, including `EXPLAIN ANALYZE` |
 | 9 | Live PostgreSQL integration | **PASS** | 27 / 27 live tests; estimated-versus-actual comparison verified in the browser |
-| 10 | Read-only enforcement is a real boundary | **PASS** | Three layers, layer 3 created and tested this milestone; 13 / 13 destructive statements refused; row counts unchanged |
+| 10 | Read-only enforcement is a real boundary | **PASS** | Three layers, layer 3 created and tested this milestone. Layer 1 refuses 11 / 11 destructive statements with the row count asserted unchanged; layer 3 refuses 5 / 5 writes at the server when the application gate is bypassed |
 | 11 | No credentials in the repository or the browser | **PASS** | `make check-secrets` 5 / 5 |
 | 12 | Benchmarks measured, with methodology and limits stated | **PASS** | 20-query corpus, per-rule attribution, reproducibility section; **no speedup claimed, because nothing is executed** |
 | 13 | Documentation accurate and navigable | **PASS** | 0 broken relative links across 52 files; 3 / 3 Mermaid diagrams render; every quoted figure re-measured this milestone |

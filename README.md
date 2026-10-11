@@ -469,7 +469,7 @@ type `DROP TABLE users` just to see the plan. Three independent layers:
 
 | Layer | Mechanism | Verified by |
 |---|---|---|
-| 1. `SqlPolicy` | A fail-closed allowlist in C++, run before a byte is sent | 33 unit tests; 13 destructive statements refused against a live database with row counts unchanged |
+| 1. `SqlPolicy` | A fail-closed allowlist in C++, run before a byte is sent | 33 unit tests; 11 destructive statements refused against a live database with `count(*)` asserted unchanged in the same test (`make demo-safety` prints 6 of them with the rule that refused each) |
 | 2. Read-only session | `SET default_transaction_read_only = on` at connect | Live tests |
 | 3. Read-only role | `qpe_ro`: CONNECT, USAGE, SELECT and nothing else | Two live tests that **bypass layers 1 and 2** and confirm PostgreSQL itself refuses the write |
 

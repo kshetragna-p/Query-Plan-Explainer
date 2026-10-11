@@ -126,6 +126,11 @@ db-load:
 		-U "$${POSTGRES_USER:-qpe}" -d "$${POSTGRES_DB:-qpe}" -f /opt/qpe/db/schema.sql
 	docker compose exec -T postgres psql -v ON_ERROR_STOP=1 \
 		-U "$${POSTGRES_USER:-qpe}" -d "$${POSTGRES_DB:-qpe}" -f /opt/qpe/db/seed.sql
+	@# Layer 3 of the read-only gate. The no-Docker path (pg-load) has created this
+	@# role since Milestone 9; this path had not, so the two setups did not produce
+	@# the same database and SECURITY.md was true of only one of them.
+	docker compose exec -T postgres psql -v ON_ERROR_STOP=1 \
+		-U "$${POSTGRES_USER:-qpe}" -d "$${POSTGRES_DB:-qpe}" -f /opt/qpe/db/readonly-role.sql
 
 db-reset: db-load
 
