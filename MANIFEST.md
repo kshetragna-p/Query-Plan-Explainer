@@ -40,7 +40,7 @@ Start here: **`README.md`** → **`ARCHITECTURE.md`** → `docs/internals/`.
 | `scripts/` | 3 | 24K | `build-wasm.sh`, `sync-wasm.sh`, `local-postgres.sh` |
 | `.github/` | 1 | 20K | The CI workflow, 7 jobs |
 | `third_party/` | 245 | 4.5M | GoogleTest, vendored so the C++ build needs no network |
-| `.git/` | — | 7.0M | Full history, 10 milestone commits |
+| `.git/` | — | 7.0M | Full history, every milestone commit from Milestone 2 onward |
 
 ## 3. Files at the top level
 
@@ -150,7 +150,7 @@ there. Every row is the actual result of the command named, run from the extract
 | Check | Command (run inside the extracted archive) | Result |
 |---|---|---|
 | Checksum | `sha256sum -c SHA256SUMS.txt` | **OK** |
-| Git history survived | `git log --oneline` | **12 commits**, Milestone 2 → the packaging commit; working tree clean |
+| Git history survived | `git log --oneline` | **Full history present**, back to the Milestone 2 commit; working tree clean in the extracted copy |
 | Build from scratch | `cmake -S . -B build && cmake --build build` | **Clean**, 0 warnings, 0 errors |
 | C++ suite, no database | `./build/tests/qpe_tests` with `PG*` unset | **682 pass, 25 skip, 0 fail** |
 | `make verify` on a bare machine | `make verify` | **Green** — compiler and CMake only, no database, no Node, no network |
@@ -171,6 +171,16 @@ there. Every row is the actual result of the command named, run from the extract
 The byte-identical `.wasm` rebuild is the strongest claim here: the generated artifact
 shipped in §4 is exactly what this archive's own source produces, so including it is a
 convenience rather than a dependency.
+
+**A note on ordering, so the table above is not read as more than it is.** The run
+recorded above was performed on an archive built one commit earlier — the only
+difference between that archive and this one is this file. After adding it, the
+checksum, git integrity, from-scratch build, both C++ suite runs, the WebAssembly smoke
+test, the cross-stage audit and the secret check were **re-run against the final
+artifact** and reproduced the results shown. The sanitizer run, `npm ci`, the frontend
+suite and the browser check were not repeated, because the C++, TypeScript and
+WebAssembly inputs to those are bit-identical between the two archives; the commands are
+in the table and reproduce on demand.
 
 ### What could not be verified, and why
 
