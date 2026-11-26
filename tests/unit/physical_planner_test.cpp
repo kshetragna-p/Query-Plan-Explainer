@@ -1,6 +1,6 @@
 // Physical planning: logical-to-physical mapping, candidate generation, cost-based
 // selection, determinism, cost breakdowns, and the integration with join ordering.
-
+#include <algorithm>
 #include <gtest/gtest.h>
 
 #include <cmath>

@@ -3,7 +3,7 @@
 // Assertions are STRUCTURAL — operator types, child counts, schema contents —
 // not string comparisons on printed output, so they survive label changes and
 // say something meaningful when they fail.
-
+#include <algorithm>
 #include <gtest/gtest.h>
 
 #include "opt/predicate_utils.hpp"
